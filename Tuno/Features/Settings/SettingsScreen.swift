@@ -118,7 +118,7 @@ struct SettingsScreen: View {
                 } header: {
                     Text("数据")
                 } footer: {
-                    Text("练习记录和录音只存在本机，不上传。导出的 JSON 与网页版 Intune 格式一致。\n音芽 Tuno \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
+                    Text("练习记录和录音只存在本机，不上传。导出的 JSON 与网页版 Intune 格式一致。\n音芽 Nootie \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
                 }
             }
             .navigationTitle("设置")

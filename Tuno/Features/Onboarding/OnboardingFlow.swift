@@ -34,7 +34,7 @@ struct WelcomeView: View {
                     .font(.system(size: 44, weight: .bold))
                     .tracking(2)
                     .padding(.top, 28)
-                Text("TUNO")
+                Text("NOOTIE")
                     .font(.system(size: 15, weight: .semibold))
                     .tracking(5)
                     .foregroundStyle(Palette.brand)

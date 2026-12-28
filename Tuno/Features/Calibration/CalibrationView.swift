@@ -78,7 +78,7 @@ struct CalibrationView: View {
             ZStack {
                 Circle().stroke(Palette.brandSoft, lineWidth: 10)
                 Circle().fill(Palette.brand.opacity(0.05)).padding(24)
-                BrandMark().frame(width: 84, height: 84)
+                BrandMark().frame(width: 74, height: 96)
             }
             .frame(width: 240, height: 240)
             .padding(.top, 36)

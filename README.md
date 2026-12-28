@@ -1,10 +1,12 @@
-# 音芽 Tuno · iOS
+# 音芽 Nootie · iOS
 
 帮唱歌跑调的人把音准练回来。每天 5 分钟，用即时音高反馈做「听 → 静默 → 独立唱 → 回放对比」的闭环训练。
 
 网页版 [Intune](../intune) 的原生 SwiftUI 版本。训练方法和评分算法跟网页版 1:1 对应，界面按 iOS 重新设计（原型：intune/design/ios-prototype-v1.html）。
 
 纯本地应用：不注册、不联网，练习数据和录音只留在这台手机上。
+
+**品牌**：中文名「音芽」，英文名「Nootie」。标识是一把分叉的调音叉，中间一颗暖橙圆点（图标原图：暖米白纸底 + 炭黑叉身 + 橙点）。旧英文名 Tuno 只保留在仓库 / 工程 / Bundle ID（`com.woodystudio.tuno`）里，用户可见的文字全部已改为 Nootie。
 
 ## 环境要求
 
@@ -40,7 +42,7 @@ Tuno/                         App（SwiftUI），文件夹与工程自动同步�
   App/                        入口、AppModel（全局状态）、ProgressStore（JSON 持久化）
   Audio/                      AudioService（会话 + 双引擎）、ToneSynth（合成钢琴）、
                               CaptureProcessor（tap 线程切帧 + 录音）、PitchEngine（主线程侧）
-  Design/                     色板 / 按钮、同心标识、音高泳道、节奏时间轴、迷你键盘
+  Design/                     色板 / 按钮、品牌标识（BrandMark）、音高泳道、节奏时间轴、迷你键盘
   Features/
     Onboarding/               欢迎页 → 麦克风授权 → 校准
     Calibration/              音域校准（引导 + 设置共用）
@@ -51,12 +53,12 @@ Tuno/                         App（SwiftUI），文件夹与工程自动同步�
     Progress/                 Tab 2 进步：指标、14 天趋势、偏差分布、薄弱点加练、最近练习
     Settings/                 Tab 3 设置
   Services/                   触感反馈、每日提醒
-  Assets.xcassets             App 图标（由 scripts/make-icon.swift 生成）、强调色
+  Assets.xcassets             App 图标（用户提供的原图，1024 PNG）、强调色
 Packages/TunoKit/             纯 Swift 算法包，不依赖 UIKit，可在 macOS 上单测
   Sources/TunoKit/            Music · Yin · PitchStream · Scoring · Curriculum · Songs ·
                               ProgressLogic · Trend · Trail · Feedback · Models
   Tests/TunoKitTests/         39 个用例：网页版 verify.ts 全部算法用例 + iOS 新增逻辑（引导、琴键单位等）
-scripts/make-icon.swift       参数化生成 1024 图标（几何同 intune/brand/v2/build.py）
+scripts/make-icon.swift       同几何的纯矢量图标重绘（换配色 / 尺寸时用；线上一份是原图）
 ~~~
 
 分层原则：**TunoKit 只放可测试的纯逻辑**（检测、评分、出题、进度规则），App 层只做音频 I/O 和界面。改算法先改 TunoKit 并补测试。
@@ -110,7 +112,10 @@ scripts/make-icon.swift       参数化生成 1024 图标（几何同 intune/bra
 - 「进步」右上角的分享按钮把最近的数据报表渲染成一张图片（1125×1680 px PNG），走系统分享面板，可存相册；不含录音和个人信息。
 - 「设置 → 导出练习数据」导出 JSON，格式与网页版一致。
 
-## 改图标
+## 品牌与图标
+
+- 标识 `BrandMark`（`Tuno/Design/BrandMark.swift`）：分叉音叉 + 橙点，纯矢量绘制，按 425 × 562 外框等比缩放；色板里 `Palette.markInk / markDot / iconPaper` 对应炭黑 / 暖橙 / 暖米白。
+- 设置里「重新设计图标」时，可直接替换 `Tuno/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`（1024 × 1024 PNG，无透明通道），或运行：
 
 ~~~bash
 swift scripts/make-icon.swift Tuno/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png

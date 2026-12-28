@@ -42,6 +42,12 @@ enum Palette {
     static let bad = Color(hex: 0xC62B21)
     static let badSoft = Color(hex: 0xFDECEB)
     static let badFill = Color(hex: 0xF0A49D)
+    // 标识色：炭黑叉身 + 暖橙圆点 + 暖米白纸底（取自图标原图）
+    static let markInk = Color(hex: 0x24272C)
+    static let markDot = Color(hex: 0xC78853)
+    static var iconPaper: LinearGradient {
+        LinearGradient(colors: [Color(hex: 0xFAF9F5), Color(hex: 0xEFEDE7), Color(hex: 0xE6E2D7)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
     static let flame = Color(hex: 0xE5600A)
     static let flameSoft = Color(hex: 0xFFF1E6)
 

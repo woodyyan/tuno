@@ -145,7 +145,7 @@ struct PulseRings: View {
                     .fill(Palette.brand.opacity(0.06 + Double(i) * 0.035))
                     .scaleEffect(on ? 1 - Double(i) * 0.22 : 0.88 - Double(i) * 0.22)
             }
-            BrandMark(color: Palette.brand).frame(width: 88, height: 88)
+            BrandMark().frame(width: 76, height: 99)
         }
         .onAppear {
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { on = true }
@@ -153,7 +153,7 @@ struct PulseRings: View {
     }
 }
 
-/// 静默倒数：用同心标识的两条弧当进度，2 → 1 → 0
+/// 静默倒数：用音叉两侧的两条弧当进度，2 → 1 → 0
 struct CountdownArcs: View {
     let count: Int
 

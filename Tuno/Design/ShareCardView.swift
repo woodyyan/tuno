@@ -45,8 +45,8 @@ struct ShareCardView: View {
                            startPoint: .topTrailing, endPoint: .center)
                 .frame(height: 300)
                 .frame(maxHeight: .infinity, alignment: .top)
-            // 右下角淡淡的大号同心标识，当水印
-            BrandMark(color: Palette.brand.opacity(0.045))
+            // 右下角淡淡的大号标识，当水印
+            BrandMark(color: Palette.markInk.opacity(0.05), dot: Palette.markDot.opacity(0.14))
                 .frame(width: 260, height: 260)
                 .offset(x: 70, y: 60)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -58,7 +58,7 @@ struct ShareCardView: View {
             AppIconTile(size: 36)
             VStack(alignment: .leading, spacing: 0) {
                 Text("音芽").font(.system(size: 18, weight: .bold))
-                Text("TUNO").font(.system(size: 10, weight: .semibold)).tracking(2).foregroundStyle(Palette.brand)
+                Text("NOOTIE").font(.system(size: 10, weight: .semibold)).tracking(2).foregroundStyle(Palette.brand)
             }
             Spacer()
             Text(Self.dateText(now))
@@ -192,11 +192,11 @@ struct ShareCardView: View {
 
     private var footer: some View {
         HStack {
-            Text("练于音芽 Tuno · 每天 5 分钟练音准")
+            Text("练于音芽 Nootie · 每天 5 分钟练音准")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Palette.ink2)
             Spacer()
-            BrandMark(color: Palette.brand).frame(width: 18, height: 18)
+            BrandMark().frame(width: 16, height: 21)
         }
         .padding(.top, 26)
     }
