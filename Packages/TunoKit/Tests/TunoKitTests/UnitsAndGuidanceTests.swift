@@ -46,6 +46,20 @@ final class UnitsAndGuidanceTests: XCTestCase {
         XCTAssertEqual(DisplayLabel.round(long, pro: false), "长音 A3 · la")
     }
 
+    func nr(_ midi: Int, _ cents: Double, frames: Int = 10) -> NoteResult {
+        NoteResult(midi: midi, meanCents: cents, meanAbsCents: abs(cents), onsetCents: 0, hitRate: 0.8, std: 5, frames: frames)
+    }
+
+    func testResultTip() {
+        XCTAssertEqual(Feedback.resultTip([nr(62, 8), nr(69, -55)], tolerance: 40, pro: false), "第 2 个音 A4 唱低了半个键，下次往上提一点")
+        XCTAssertEqual(Feedback.resultTip([nr(62, 8), nr(69, -55)], tolerance: 40, pro: true), "第 2 个音 A4 唱低了55¢，下次往上提一点")
+        XCTAssertEqual(Feedback.resultTip([nr(57, 110)], tolerance: 40, pro: false), "这个音唱高了 1 个键，下次往下收一点")
+        XCTAssertEqual(Feedback.resultTip([nr(62, 8), nr(69, -20)], tolerance: 40, pro: false), "每个音都在合格区里，保持这个感觉")
+        XCTAssertEqual(Feedback.resultTip([nr(62, 8), nr(69, 0, frames: 1)], tolerance: 40, pro: false), "第 2 个音 A4 没唱出来，下次大胆开口")
+        XCTAssertEqual(Feedback.hitTone(0.9), .good)
+        XCTAssertEqual(Feedback.hitTone(0.6), .ok)
+    }
+
     func testWeakSpotPlainText() {
         let w = WeakSpot(semitones: 5, direction: -1, cents: -26)
         XCTAssertEqual(w.describe(pro: false), "往下跳 5 个琴键时容易唱低（约 ¼ 个键）")

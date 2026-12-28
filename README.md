@@ -30,7 +30,7 @@ cd Packages/TunoKit && swift test        # 算法回归测试，macOS 上直接�
 xcodebuild -project Tuno.xcodeproj -scheme Tuno -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 ~~~
 
-Bundle ID 现在是占位的 `app.tuno.ios`，上架前改成自己的。
+Bundle ID：`com.woodystudio.tuno`。
 
 ## 项目结构
 

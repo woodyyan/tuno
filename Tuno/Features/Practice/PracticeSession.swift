@@ -27,7 +27,10 @@ final class PracticeSession {
     private(set) var result: RoundResult?
     private(set) var reviewTrail: [Double] = []
     private(set) var unlockHint: UnlockHint?
-    private(set) var isReplaying = false
+    enum ReplayPart: Equatable { case reference, mine }
+    /// 回放对比当前在放哪一段；nil = 没在放
+    private(set) var replayPart: ReplayPart?
+    var isReplaying: Bool { replayPart != nil }
     private(set) var micFailed = false
     private(set) var hasRecording = false
 
@@ -208,14 +211,17 @@ final class PracticeSession {
     /// 回放对比：先放标准音，停 0.3 秒，再放你的录音
     func replay() {
         guard !isReplaying else { return }
-        isReplaying = true
+        replayPart = .reference
         replayTask = Task {
             await AudioService.shared.play(round.notes, bpm: round.bpm)
             if !Task.isCancelled, let url = recordingURL {
                 try? await Task.sleep(for: .seconds(0.3))
-                if !Task.isCancelled { await AudioService.shared.playRecording(url) }
+                if !Task.isCancelled {
+                    replayPart = .mine
+                    await AudioService.shared.playRecording(url)
+                }
             }
-            isReplaying = false
+            if !Task.isCancelled { replayPart = nil }
         }
     }
 
@@ -241,7 +247,7 @@ final class PracticeSession {
 
     private func stopAudio() {
         replayTask?.cancel()
-        isReplaying = false
+        replayPart = nil
         AudioService.shared.stopPlayback()
     }
 }

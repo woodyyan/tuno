@@ -1,30 +1,34 @@
 import SwiftUI
 import TunoKit
 
-/// 4. 看结果：得分 + 人话解释 + 回放对比 + 每个音 + 音高轨迹 + 解锁进度
+/// 4. 看结果。信息按「结论 → 哪里偏 → 怎么偏 → 进度」从上往下排：
+/// 得分 + 一句话建议 / 每个音的偏差 / 音高轨迹（含唱准时间）/ 解锁进度。
+/// 回放对比、再唱一次放进底部操作栏，和「下一题」并列。
 struct ResultPhase: View {
     let session: PracticeSession
     let wide: Bool
     let close: () -> Void
     @Environment(AppModel.self) private var model
+    @State private var showAllNotes = false
+
+    /// 音符多于这个数时先折叠（完整乐句最多 14 个音）
+    private static let foldLimit = 6
 
     var body: some View {
         ScrollView {
             Group {
                 if let r = session.result, r.heard {
                     if wide {
-                        HStack(alignment: .top, spacing: 20) {
-                            VStack(spacing: 14) { scoreHeader(r); stats(r); replayCard }.frame(maxWidth: .infinity)
-                            VStack(spacing: 14) { perNote(r); trailCard; unlockCard }.frame(maxWidth: .infinity)
+                        HStack(alignment: .top, spacing: 24) {
+                            VStack(spacing: 20) { scoreHeader(r); perNote(r) }.frame(maxWidth: .infinity)
+                            VStack(spacing: 20) { trailCard(r); unlockCard }.frame(maxWidth: .infinity)
                         }
                     } else {
-                        VStack(spacing: 14) {
+                        VStack(spacing: 20) {
                             scoreHeader(r)
-                            stats(r)
-                            replayCard
                             perNote(r)
+                            trailCard(r)
                             unlockCard
-                            trailCard
                         }
                     }
                 } else {
@@ -37,122 +41,82 @@ struct ResultPhase: View {
             .frame(maxWidth: wide ? Layout.maxContent : Layout.maxColumn)
             .frame(maxWidth: .infinity)
         }
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 2) {
-                Button(session.drill == nil ? "下一题" : "再来一组") { session.next() }
-                    .buttonStyle(PrimaryButtonStyle())
-                Button("再唱一次") { session.retry() }
-                    .buttonStyle(TextActionStyle())
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
-            .frame(maxWidth: Layout.maxColumn)
-            .frame(maxWidth: .infinity)
-            .background(.white)
-        }
+        .safeAreaInset(edge: .bottom) { actionBar }
     }
+
+    // MARK: 结论
 
     private func scoreHeader(_ r: RoundResult) -> some View {
         let v = Scoring.verdict(for: r.score)
-        return HStack(spacing: 18) {
-            ScoreRing(score: r.score, tone: v.tone)
-            VStack(alignment: .leading, spacing: 4) {
+        return HStack(spacing: 16) {
+            ScoreRing(score: r.score, tone: v.tone, size: 104)
+            VStack(alignment: .leading, spacing: 6) {
                 Text(v.text).font(.system(size: 26, weight: .bold)).foregroundStyle(Palette.tone(v.tone))
-                Text("命中 60% + 稳定 20%\n+ 起音 20%").font(.system(size: 13)).foregroundStyle(Palette.ink3)
+                Text(Feedback.resultTip(r.noteResults, tolerance: session.tolerance, pro: model.proUnits))
+                    .font(.system(size: 15))
+                    .foregroundStyle(Palette.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
     }
 
-    private func stats(_ r: RoundResult) -> some View {
-        let band = Feedback.band(r.meanAbsCents)
-        let hit = "\(Int(Stats.jsRound(r.hitRate * 100)))%"
-        let meaning = Feedback.centsMeaning(r.meanAbsCents)
-        return HStack(spacing: 10) {
-            if model.proUnits {
-                statTile("平均偏差", "\(Int(r.meanAbsCents))¢", meaning.label, Palette.tone(band))
-                statTile("在合格范围内", hit, meaning.hint, Palette.ink2)
-            } else {
-                // 大字是分档词，小字用「琴键」说明差了多少
-                statTile("平均差距", Feedback.bandWord(band), Keys.average(r.meanAbsCents), Palette.ink2, valueColor: Palette.tone(band))
-                statTile("唱准的时间", hit, Feedback.hitLine(r.hitRate), Palette.ink2)
-            }
-        }
-    }
-
-    private func statTile(_ title: String, _ value: String, _ sub: String, _ subColor: Color, valueColor: Color = Palette.ink) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 13)).foregroundStyle(Palette.ink3)
-            Text(value).font(.system(size: 24, weight: .bold)).monospacedDigit().foregroundStyle(valueColor)
-            Text(sub).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(subColor).lineLimit(2)
-        }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 11)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .inset(14)
-    }
-
-    private var replayCard: some View {
-        Button {
-            session.replay()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: session.isReplaying ? "speaker.wave.2.fill" : "play.fill")
-                    .font(.system(size: 16))
-                    .foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
-                    .background(Circle().fill(Palette.brand))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(session.isReplaying ? "正在回放…" : "回放对比").font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.ink)
-                    HStack(spacing: 6) {
-                        tag("标准音", Palette.brand, .white)
-                        Text("→ 停 0.3 秒 →").font(.system(size: 12)).foregroundStyle(Palette.ink3)
-                        tag("你的录音", Palette.accent, Palette.accentSoft)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.brandTint))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.brandLine))
-        }
-        .buttonStyle(.plain)
-        .disabled(session.isReplaying || !session.hasRecording)
-    }
-
-    private func tag(_ text: String, _ fg: Color, _ bg: Color) -> some View {
-        Text(text)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(fg)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 1)
-            .background(RoundedRectangle(cornerRadius: 6).fill(bg))
-    }
+    // MARK: 每个音
 
     private func perNote(_ r: RoundResult) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("每个音 · 右边偏高，左边偏低").font(.system(size: 13)).foregroundStyle(Palette.ink3)
-            ForEach(Array(r.noteResults.enumerated()), id: \.offset) { _, n in
+        let all = r.noteResults
+        let folded = all.count > Self.foldLimit && !showAllNotes
+        let shown = folded ? Array(all.prefix(Self.foldLimit - 1)) : all
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(all.count == 1 ? "这个音" : "每个音").font(.system(size: 15, weight: .bold))
+                Spacer()
+                Text("← 偏低 · 偏高 →").font(.system(size: 12)).foregroundStyle(Palette.ink3)
+            }
+            .padding(.bottom, 2)
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, n in
                 NoteDeviationRow(result: n, tolerance: session.tolerance, proUnits: model.proUnits)
+            }
+            if all.count > Self.foldLimit {
+                Button(showAllNotes ? "收起" : "显示全部 \(all.count) 个音") {
+                    withAnimation(.easeInOut(duration: 0.2)) { showAllNotes.toggle() }
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Palette.brand)
+                .padding(.top, 2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var trailCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("你的音高轨迹").font(.system(size: 13)).foregroundStyle(Palette.ink3)
+    // MARK: 音高轨迹（含唱准时间）
+
+    private func trailCard(_ r: RoundResult) -> some View {
+        let pct = Int(Stats.jsRound(r.hitRate * 100))
+        let tone = Feedback.hitTone(r.hitRate)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("你的音高轨迹").font(.system(size: 15, weight: .bold))
+                Spacer()
+                Text("唱准").font(.system(size: 13)).foregroundStyle(Palette.ink3)
+                Text("\(pct)%").font(.system(size: 20, weight: .bold)).monospacedDigit().foregroundStyle(Palette.tone(tone))
+            }
             PitchLane(points: session.reviewTrail, tolerance: session.tolerance, mode: .review, proUnits: model.proUnits)
                 .frame(height: 170)
+            Text("唱准 = 落在中间绿色合格区里的时间")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.ink3)
         }
+        .accessibilityElement(children: .combine)
     }
+
+    // MARK: 解锁进度
 
     @ViewBuilder private var unlockCard: some View {
         if let hint = session.unlockHint {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
+                    Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(Palette.ink3)
                     Text("距离解锁「\(Curriculum.name(hint.target))」").font(.system(size: 13)).foregroundStyle(Palette.ink2)
                     Spacer()
                     Text("\(hint.percent)%").font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(Palette.brand)
@@ -166,12 +130,58 @@ struct ResultPhase: View {
         }
     }
 
+    // MARK: 底部操作栏
+
+    private var actionBar: some View {
+        let heard = session.result?.heard == true
+        return VStack(spacing: 10) {
+            if heard {
+                Button(session.drill == nil ? "下一题" : "再来一组") { session.next() }
+                    .buttonStyle(PrimaryButtonStyle())
+                HStack(spacing: 10) {
+                    Button {
+                        session.replay()
+                    } label: {
+                        Label(replayTitle, systemImage: session.isReplaying ? "speaker.wave.2.fill" : "play.fill")
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(session.isReplaying || !session.hasRecording)
+                    .accessibilityHint("先放标准音，再放你的录音")
+                    Button {
+                        session.retry()
+                    } label: {
+                        Label("再唱一次", systemImage: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
+            } else {
+                Button("再唱一次") { session.retry() }.buttonStyle(PrimaryButtonStyle())
+                Button("返回", action: close).buttonStyle(TextActionStyle(color: Palette.ink2))
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+        .frame(maxWidth: Layout.maxColumn)
+        .frame(maxWidth: .infinity)
+        .background(.white)
+    }
+
+    /// 回放对比：先放标准音，再放你的录音；按钮上显示正在放哪一段
+    private var replayTitle: String {
+        switch session.replayPart {
+        case .reference: "标准音…"
+        case .mine: "你的录音…"
+        case nil: "回放对比"
+        }
+    }
+
     private var notHeard: some View {
         VStack(spacing: 12) {
             Image(systemName: "waveform.slash").font(.system(size: 34)).foregroundStyle(Palette.ok)
                 .frame(width: 76, height: 76).background(Circle().fill(Palette.okSoft)).padding(.top, 40)
             Text("这次没听到你的声音").font(.system(size: 22, weight: .bold))
-            Text("声音太小或离手机太远。靠近一点、戴上耳机，再点「再唱一次」。这次不计入成绩。")
+            Text("声音太小或离手机太远。靠近一点、戴上耳机，再唱一次。这次不计入成绩。")
                 .font(.system(size: 15))
                 .foregroundStyle(Palette.ink2)
                 .multilineTextAlignment(.center)

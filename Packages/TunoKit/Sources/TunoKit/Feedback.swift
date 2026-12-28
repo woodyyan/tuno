@@ -41,6 +41,29 @@ public enum Feedback {
         return "多数时间不在合格区"
     }
 
+    /// 结果页得分下面的一句话：指出最该改的那个音，给出方向
+    public static func resultTip(_ notes: [NoteResult], tolerance: Int, pro: Bool) -> String {
+        guard !notes.isEmpty else { return "" }
+        func who(_ i: Int) -> String {
+            notes.count == 1 ? "这个音" : "第 \(i + 1) 个音 \(Music.noteName(notes[i].midi)) "
+        }
+        if let i = notes.firstIndex(where: { $0.frames < 3 }) {
+            return "\(who(i))没唱出来，下次大胆开口"
+        }
+        let (i, worst) = notes.enumerated().max { abs($0.element.meanCents) < abs($1.element.meanCents) }!
+        let c = worst.meanCents
+        if abs(c) <= Double(tolerance) {
+            return notes.count == 1 ? "一直在合格区里，保持这个感觉" : "每个音都在合格区里，保持这个感觉"
+        }
+        let amount = pro ? "\(Int(Stats.jsRound(abs(c))))¢" : Keys.spaced(Keys.amount(c) ?? "一点")
+        return "\(who(i))唱\(c < 0 ? "低" : "高")了\(amount)，下次\(c < 0 ? "往上提一点" : "往下收一点")"
+    }
+
+    /// 唱准时间的颜色档
+    public static func hitTone(_ rate: Double) -> Tone {
+        rate >= 0.85 ? .good : rate >= 0.5 ? .ok : .bad
+    }
+
     /// 偏差三档：很准 ≤20¢，有点飘 ≤50¢，明显跑调 >50¢
     public static func band(_ meanAbsCents: Double) -> Tone {
         if meanAbsCents <= 20 { return .good }
