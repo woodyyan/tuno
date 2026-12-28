@@ -6,6 +6,7 @@ import TunoKit
 struct ProgressScreen: View {
     @Environment(AppModel.self) private var model
     @State private var width: CGFloat = 390
+    @State private var showShare = false
 
     private var wide: Bool { width >= Layout.wide }
     /// 唱的记录（听辨没有音分偏差，不计入偏差统计）
@@ -27,7 +28,7 @@ struct ProgressScreen: View {
                     weakSpotCard
                     recentCard
                 }
-                Text("数据只存在这台手机 · 右上角可导出")
+                Text("数据只存在这台手机 · 右上角可生成分享图片")
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.ink3)
                     .padding(.top, 4)
@@ -39,19 +40,26 @@ struct ProgressScreen: View {
         }
         .readWidth($width)
         .background(Palette.bg.ignoresSafeArea())
+        .fullScreenCover(isPresented: $showShare) {
+            ShareCardScreen(progress: model.progress, dailyGoal: model.dailyGoal).environment(model)
+        }
     }
 
     private var header: some View {
         HStack(alignment: .bottom) {
             Text("进步").font(.system(size: 34, weight: .bold))
             Spacer()
-            ExportLink {
+            Button {
+                showShare = true
+            } label: {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(Palette.brand)
-                    .padding(6)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .accessibilityLabel("导出练习数据")
+            .accessibilityLabel("分享我的进步")
+            .padding(.trailing, -8)
         }
         .padding(.top, 6)
     }

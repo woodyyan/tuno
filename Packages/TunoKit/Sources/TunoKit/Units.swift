@@ -56,7 +56,7 @@ public enum Keys {
     }
 
     /// 数字（含 ¼ ¾）前加空格，汉字前不加
-    static func spaced(_ s: String) -> String {
+    public static func spaced(_ s: String) -> String {
         s.first?.isNumber == true ? " " + s : s
     }
 }

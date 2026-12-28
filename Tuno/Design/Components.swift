@@ -173,27 +173,3 @@ struct CountdownArcs: View {
         .accessibilityLabel("倒数 \(max(count, 0))")
     }
 }
-
-/// 导出练习数据（JSON，与网页版格式一致），走系统分享面板
-struct ExportLink<Label: View>: View {
-    @Environment(AppModel.self) private var model
-    @State private var url: URL?
-    let label: Label
-
-    init(@ViewBuilder label: () -> Label) {
-        self.label = label()
-    }
-
-    var body: some View {
-        Group {
-            if let url {
-                ShareLink(item: url) { label }
-            } else {
-                label.opacity(0.4)
-            }
-        }
-        .task(id: model.progress.history.count) {
-            url = try? model.exportFile()
-        }
-    }
-}

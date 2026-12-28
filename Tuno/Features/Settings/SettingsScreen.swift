@@ -2,6 +2,30 @@ import SwiftUI
 import TunoKit
 
 /// Tab 3：设置。练习 / 声音与反馈 / 提醒 / 数据。
+/// 导出练习数据（JSON，与网页版格式一致），走系统分享面板
+private struct ExportLink<Label: View>: View {
+    @Environment(AppModel.self) private var model
+    @State private var url: URL?
+    let label: Label
+
+    init(@ViewBuilder label: () -> Label) {
+        self.label = label()
+    }
+
+    var body: some View {
+        Group {
+            if let url {
+                ShareLink(item: url) { label }
+            } else {
+                label.opacity(0.4)
+            }
+        }
+        .task(id: model.progress.history.count) {
+            url = try? model.exportFile()
+        }
+    }
+}
+
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     @State private var showCalibration = false

@@ -107,7 +107,8 @@ scripts/make-icon.swift       参数化生成 1024 图标（几何同 intune/bra
 - 练习进度：`Application Support/Tuno/progress.json`（文件保护级别 complete）。
 - 录音：临时目录，下一次录音时覆盖，系统可随时清理。
 - 设置：UserDefaults。
-- 「进步」右上角和「设置 → 导出练习数据」导出 JSON，格式与网页版一致。
+- 「进步」右上角的分享按钮把最近的数据报表渲染成一张图片（1125×1680 px PNG），走系统分享面板，可存相册；不含录音和个人信息。
+- 「设置 → 导出练习数据」导出 JSON，格式与网页版一致。
 
 ## 改图标
 
