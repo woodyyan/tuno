@@ -37,6 +37,19 @@ struct SettingsScreen: View {
                         Text("钢琴").foregroundStyle(Palette.ink3)
                     }
                     Toggle(isOn: $model.hapticsOn) { iconLabel("iphone.radiowaves.left.and.right", Color(hex: 0xFF2D55), "触感反馈") }
+                    if model.hapticsOn {
+                        Button {
+                            Haptics.countdown(offsets: [0, 0.35, 0.7])
+                        } label: {
+                            HStack {
+                                iconLabel("waveform", Color(hex: 0xFF2D55), "试一下震动", tint: Palette.brand)
+                                Spacer()
+                                Text("点一下").font(.system(size: 14)).foregroundStyle(Palette.ink3)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                     Toggle(isOn: $model.headphoneReminder) { iconLabel("headphones", Color(hex: 0x8E8E93), "开练前提醒戴耳机") }
                 }
 

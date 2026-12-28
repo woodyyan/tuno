@@ -21,6 +21,7 @@ struct PracticeView: View {
         .readWidth($width)
         .onAppear {
             guard session == nil else { return }
+            Haptics.prepare()
             let s = PracticeSession(model: model, request: request)
             session = s
             s.start()

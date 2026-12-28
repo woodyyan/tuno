@@ -112,17 +112,17 @@ final class PracticeSession {
         // 2. 静默 2 秒：心里先唱一遍。这时才开麦克风
         phase = .silence
         countdown = 2
-        Haptics.tick()
         guard await model.pitch.start(band: CalibrationMath.detectionBand(for: model.range)) else {
             micFailed = true
             phase = .blocked
             return
         }
+        // 倒数 2 → 1 → 0：三下震动一次排好（0 / 1 / 2 秒），最后一下更重 = 开口
+        Haptics.countdown(offsets: [0, 1, 2])
         for c in [1, 0] {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             countdown = c
-            if c == 0 { Haptics.strong() } else { Haptics.tick() }
         }
 
         // 3. 独立唱：0.5 秒准备后开始计时
