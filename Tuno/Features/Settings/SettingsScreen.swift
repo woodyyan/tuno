@@ -1,0 +1,133 @@
+import SwiftUI
+import TunoKit
+
+/// Tab 3：设置。练习 / 声音与反馈 / 提醒 / 数据。
+struct SettingsScreen: View {
+    @Environment(AppModel.self) private var model
+    @State private var showCalibration = false
+    @State private var confirmReset = false
+    @State private var notificationDenied = false
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack {
+            Form {
+                Section("练习") {
+                    Button {
+                        showCalibration = true
+                    } label: {
+                        row("pianokeys", Palette.brand, "练习音域") {
+                            Text(model.progress.range.map(Fmt.range) ?? "未校准").foregroundStyle(Palette.ink3)
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0xC4C4CE))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    Picker(selection: $model.dailyGoal) {
+                        ForEach([3, 5, 8], id: \.self) { Text("\($0) 关").tag($0) }
+                    } label: {
+                        iconLabel("flame.fill", Color(hex: 0xFF9500), "每日目标")
+                    }
+                    row("chart.line.uptrend.xyaxis", Color(hex: 0x34C759), "当前难度") {
+                        Text("\(model.progress.difficulty) / 10 · 自动调整").foregroundStyle(Palette.ink3)
+                    }
+                }
+
+                Section("声音与反馈") {
+                    row("pianokeys.inverse", Color(hex: 0x5856D6), "标准音音色") {
+                        Text("钢琴").foregroundStyle(Palette.ink3)
+                    }
+                    Toggle(isOn: $model.hapticsOn) { iconLabel("iphone.radiowaves.left.and.right", Color(hex: 0xFF2D55), "触感反馈") }
+                    Toggle(isOn: $model.headphoneReminder) { iconLabel("headphones", Color(hex: 0x8E8E93), "开练前提醒戴耳机") }
+                }
+
+                Section {
+                    Toggle(isOn: $model.proUnits) {
+                        iconLabel("ruler", Color(hex: 0x30B0C7), "显示专业单位（音分）")
+                    }
+                } header: {
+                    Text("显示")
+                } footer: {
+                    Text(model.proUnits
+                         ? "偏差用音分（¢）表示：100¢ = 1 个半音。"
+                         : "偏差用「琴键」表示：钢琴上相邻两个键（含黑键）算 1 个键。懂乐理可以打开，改用音分。")
+                }
+
+                Section {
+                    Toggle(isOn: Binding(get: { model.reminderOn }, set: { on in
+                        Task {
+                            if !(await model.setReminder(on)) { notificationDenied = true }
+                        }
+                    })) {
+                        iconLabel("bell.fill", Color(hex: 0xFF3B30), "每日练习提醒")
+                    }
+                    if model.reminderOn {
+                        DatePicker(selection: reminderTime, displayedComponents: .hourAndMinute) {
+                            Text("提醒时间").padding(.leading, 42)
+                        }
+                    }
+                } header: {
+                    Text("提醒")
+                }
+
+                Section {
+                    ExportLink {
+                        iconLabel("square.and.arrow.up", Color(hex: 0x007AFF), "导出练习数据（JSON）", tint: Palette.brand)
+                    }
+                    Button(role: .destructive) {
+                        confirmReset = true
+                    } label: {
+                        iconLabel("arrow.counterclockwise", Color(hex: 0xFF3B30), "重置全部进度", tint: Color(hex: 0xFF3B30))
+                    }
+                } header: {
+                    Text("数据")
+                } footer: {
+                    Text("练习记录和录音只存在本机，不上传。导出的 JSON 与网页版 Intune 格式一致。\n音芽 Tuno \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
+                }
+            }
+            .navigationTitle("设置")
+            .fullScreenCover(isPresented: $showCalibration) {
+                CalibrationView(mode: .settings) { showCalibration = false }.environment(model)
+            }
+            .confirmationDialog("重置全部进度？", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("重置", role: .destructive) { model.resetAll() }
+            } message: {
+                Text("练习记录、解锁进度、难度和音域都会清空，不能恢复。建议先导出数据。")
+            }
+            .alert("通知权限没打开", isPresented: $notificationDenied) {
+                Button("知道了", role: .cancel) {}
+            } message: {
+                Text("请到「设置 → 通知 → 音芽」里允许通知，再打开每日提醒。")
+            }
+        }
+    }
+
+    private var reminderTime: Binding<Date> {
+        Binding {
+            let m = model.reminderMinutes
+            return Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+        } set: { d in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+            model.setReminderTime((c.hour ?? 20) * 60 + (c.minute ?? 0))
+        }
+    }
+
+    private func iconLabel(_ icon: String, _ color: Color, _ title: String, tint: Color = Palette.ink) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color))
+            Text(title).foregroundStyle(tint)
+        }
+    }
+
+    private func row<Trailing: View>(_ icon: String, _ color: Color, _ title: String, @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack {
+            iconLabel(icon, color, title)
+            Spacer()
+            HStack(spacing: 6) { trailing() }.font(.system(size: 15))
+        }
+        .contentShape(Rectangle())
+    }
+}
