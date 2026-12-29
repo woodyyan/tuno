@@ -90,6 +90,22 @@ private struct ListenPhase: View {
                 PulseRings().frame(width: 200, height: 200).padding(.top, 26)
                 Text("正在播放标准音").font(.system(size: 22, weight: .bold)).padding(.top, 22)
                 Text("先把它记住，别急着跟唱").font(.system(size: 15)).foregroundStyle(Palette.ink2).padding(.top, 4)
+                if session.isMelody {
+                    // 速度在听的时候选好，听和唱同步；切换会按新速度重播这一句
+                    VStack(spacing: 6) {
+                        Picker("速度", selection: Binding(get: { session.speed }, set: { session.setSpeed($0) })) {
+                            ForEach(Curriculum.speedOptions, id: \.self) { s in
+                                Text(Round.speedText(s)).tag(s)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 280)
+                        Text(session.speed < 0.999 ? "慢速练习，成绩会标注速度，不计难度晋升" : "原速，成绩计入难度晋升")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Palette.ink3)
+                    }
+                    .padding(.top, 16)
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     Text("每个音的长短").font(.system(size: 13)).foregroundStyle(Palette.ink3)
                     TimelineView(.periodic(from: .now, by: 0.05)) { _ in
@@ -157,8 +173,9 @@ private struct SilencePhase: View {
         ScrollView {
             VStack(spacing: 0) {
                 Text("心里先唱一遍").font(.system(size: 24, weight: .bold)).padding(.top, 40)
-                Text("数到 0 就开口，慢半拍也没关系").font(.system(size: 15)).foregroundStyle(Palette.ink2).padding(.top, 4)
-                CountdownArcs(count: session.countdown).frame(width: 240, height: 240).padding(.top, 36)
+                Text(session.isMelody ? "跟着拍子数，数完就开口" : "数到 0 就开口，慢半拍也没关系")
+                    .font(.system(size: 15)).foregroundStyle(Palette.ink2).padding(.top, 4)
+                CountdownArcs(count: session.countdown, total: session.countdownTotal).frame(width: 240, height: 240).padding(.top, 36)
                 if model.hapticsOn {
                     HStack(spacing: 6) {
                         Image(systemName: "iphone.radiowaves.left.and.right").foregroundStyle(Palette.brandInk)
@@ -231,9 +248,9 @@ private struct SingPhase: View {
                 .padding(.bottom, 8)
             }
 
-            let lane = PitchLane(points: Array(session.trail.suffix(PracticeSession.liveCapacity)),
+            let lane = PitchLane(points: Array(session.trail.suffix(session.liveCapacity)),
                                  tolerance: session.tolerance,
-                                 mode: .live(capacity: PracticeSession.liveCapacity, current: session.liveCents),
+                                 mode: .live(capacity: session.liveCapacity, current: session.liveCents),
                                  proUnits: model.proUnits)
 
             let feedback = Group {

@@ -67,6 +67,8 @@ public enum DisplayLabel {
     static let drillPrefix = "加练 · "
 
     public static func round(_ r: Round, pro: Bool) -> String {
+        // 旋律慢速时标题带速度，如「生日快乐 · 完整乐句 · 0.75×」
+        if r.speed < 0.999 { return r.label + " · \(Round.speedText(r.speed))" }
         guard !pro, r.stage == .interval, r.notes.count == 2 else { return r.label }
         let s = r.notes[1].midi - r.notes[0].midi
         return prefix(r.label) + Keys.interval(semitones: abs(s), direction: s >= 0 ? 1 : -1)
@@ -93,9 +95,9 @@ extension WeakSpot {
 }
 
 extension PracticeProgress {
-    /// 某阶段是否「过关」：与解锁标准一致（≥ 4 次，且最近 3 次平均 ≥ 72 分）
+    /// 某阶段是否「过关」：与解锁标准一致（1× ≥ 4 次，且最近 3 次平均 ≥ 72 分；慢速不算）
     public func isPassed(_ stage: StageID) -> Bool {
-        records(of: stage).count >= Self.unlockNeedCount && (recentAverage(of: stage) ?? 0) >= Self.unlockNeedAvg
+        qualifyingRecords(of: stage).count >= Self.unlockNeedCount && (recentAverage(of: stage) ?? 0) >= Self.unlockNeedAvg
     }
 
     /// 首页「继续」推荐的关：路径上第一个已解锁、还没过关的阶段；全部过关则取最高的已解锁阶段。

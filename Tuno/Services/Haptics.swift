@@ -29,6 +29,20 @@ enum Haptics {
     private static let notify = UINotificationFeedbackGenerator()
     /// 必须强引用正在播放的 player：局部变量在函数返回后释放，排程的震动会被取消（真机不震的根因）
     private static var activePlayers: [CHHapticAdvancedPatternPlayer] = []
+    /// 回落排程的代次：cancelScheduled() 后，之前排的 UIKit 震动全部作废
+    private static var scheduleGeneration = 0
+
+    /// 唱的时候每拍轻震（设置里可单独关；只震不发声，避免节拍音被麦克风拾入）
+    static var beatEnabled: Bool {
+        enabled && (UserDefaults.standard.object(forKey: SettingsKey.beatHaptics) as? Bool ?? true)
+    }
+
+    /// 取消所有已排程但还没震的震动（离开练习 / 切速度重听时调用，免得关掉页面还在震）
+    static func cancelScheduled() {
+        scheduleGeneration += 1
+        for p in activePlayers { try? p.stop(atTime: CHHapticTimeImmediate) }
+        activePlayers.removeAll()
+    }
 
     /// 启动引擎并预热 Taptic Engine（进入练习 / 切到「想」之前调用）
     static func prepare() {
@@ -76,10 +90,42 @@ enum Haptics {
             }
         }
         // 回落：按 offsets 逐下排 UIKit 反馈（不能同帧连打）
+        let gen = scheduleGeneration
         for (i, t) in offsets.enumerated() {
             let strong = lastStrong && i == offsets.count - 1
             DispatchQueue.main.asyncAfter(deadline: .now() + t) {
+                guard gen == scheduleGeneration else { return }
                 if strong { heavy.impactOccurred() } else { light.impactOccurred() }
+            }
+        }
+    }
+
+    /// 唱的阶段每拍轻震：offsets 为相对开口时刻的秒数，第一拍（开口）稍重，其余轻震。
+    /// 只用震动不用节拍音，避免声音被麦克风拾入干扰音高检测。
+    static func beats(offsets: [Double]) {
+        guard beatEnabled, !offsets.isEmpty else { return }
+        if let e = engine, (try? e.start()) != nil {
+            var events: [CHHapticEvent] = []
+            for (i, t) in offsets.enumerated() {
+                events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: i == 0 ? 0.9 : 0.55),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: i == 0 ? 0.6 : 0.4),
+                ], relativeTime: t))
+            }
+            if let p = try? CHHapticPattern(events: events, parameters: []),
+               let player = try? e.makeAdvancedPlayer(with: p) {
+                retain(player)
+                if (try? player.start(atTime: CHHapticTimeImmediate)) != nil { return }
+                release(player)
+            }
+        }
+        // 回落：逐拍排 UIKit 轻震，可被 cancelScheduled() 作废
+        let gen = scheduleGeneration
+        for (i, t) in offsets.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + t) {
+                guard gen == scheduleGeneration, beatEnabled else { return }
+                if i == 0 { light.impactOccurred(intensity: 0.9) }
+                else { softGen.impactOccurred(intensity: 0.6) }
             }
         }
     }

@@ -158,16 +158,22 @@ struct PulseRings: View {
     }
 }
 
-/// 静默倒数：用音叉两侧的两条弧当进度，2 → 1 → 0
+/// 静默倒数：用音叉两侧的两条弧当进度。长音 / 音程 2 → 1 → 0，旋律数 4 拍 4 → 1。
 struct CountdownArcs: View {
     let count: Int
+    var total: Int = 2
+
+    /// 已走完的比例 0...1
+    private var progress: Double {
+        total > 0 ? Double(total - count) / Double(total) : 1
+    }
 
     var body: some View {
         ZStack {
             ArcShape(from: 290, to: 430, inset: 8)
-                .stroke(count <= 1 ? Palette.brand : Palette.track, style: StrokeStyle(lineWidth: 16))
+                .stroke(progress >= 1.0 / 3 ? Palette.brand : Palette.track, style: StrokeStyle(lineWidth: 16))
             ArcShape(from: 110, to: 250, inset: 8)
-                .stroke(count <= 0 ? Palette.brand : Palette.track, style: StrokeStyle(lineWidth: 16))
+                .stroke(progress >= 2.0 / 3 ? Palette.brand : Palette.track, style: StrokeStyle(lineWidth: 16))
             Text("\(max(count, 0))")
                 .font(.system(size: 112, weight: .bold))
                 .monospacedDigit()

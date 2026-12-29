@@ -31,17 +31,43 @@ public struct Round: Sendable, Equatable {
     public var stage: StageID
     public var label: String
     public var hint: String
+    /// 当前生效速度下的 bpm（听、唱、时间轴、评分都以它为准）
     public var bpm: Double
     public var notes: [Note]
     public var phraseName: String?
+    /// 相对原速的倍率（0.5 / 0.75 / 1）。bpm 已经乘过它，改速度时用 baseBpm 重新缩放。
+    public var speed: Double
 
-    public init(stage: StageID, label: String, hint: String, bpm: Double, notes: [Note], phraseName: String? = nil) {
+    public init(stage: StageID, label: String, hint: String, bpm: Double, notes: [Note],
+                phraseName: String? = nil, speed: Double = 1) {
         self.stage = stage
         self.label = label
         self.hint = hint
         self.bpm = bpm
         self.notes = notes
         self.phraseName = phraseName
+        self.speed = speed
+    }
+
+    /// 原速 bpm（1× 时的 bpm）
+    public var baseBpm: Double { speed > 0 ? bpm / speed : bpm }
+
+    /// 慢速练习（<1×）只记成绩，不计难度晋升与解锁
+    public var countsForProgress: Bool { speed >= 0.999 }
+
+    /// 只缩放 bpm 一个点：播放、时间轴、评分、稳定段全部随之同步
+    public mutating func setSpeed(_ newSpeed: Double) {
+        guard newSpeed > 0 else { return }
+        bpm = baseBpm * newSpeed
+        speed = newSpeed
+    }
+
+    public static func speedText(_ speed: Double) -> String {
+        if speed == speed.rounded() { return "\(Int(speed))×" }
+        // 0.5 / 0.75 这类档位：去掉末尾多余的 0
+        var s = String(format: "%.2f", speed)
+        while s.hasSuffix("0") { s.removeLast() }
+        return s + "×"
     }
 
     public var secondsPerBeat: Double { 60 / bpm }
@@ -60,6 +86,10 @@ public struct NoteResult: Codable, Sendable, Equatable {
     public var hitRate: Double
     public var std: Double
     public var frames: Int
+    /// 真的没唱出（无有效帧，或长音有效帧不足）。短音只要有 1–2 帧就按已有帧打分，不算 missed。
+    public var missed: Bool = false
+    /// 在整句总分里的权重：短音降权，min(1, 时长秒 / 0.4)
+    public var weight: Double = 1
 }
 
 public struct IntervalStat: Codable, Sendable, Hashable {
@@ -79,9 +109,12 @@ public struct RoundResult: Sendable, Equatable {
     public var intervals: [IntervalStat]
     public var heard: Bool
     public var passed: Bool
+    /// 本关速度倍率（默认 1）。<1 为慢速练习，不计难度晋升与解锁。
+    public var speed: Double
 
     public init(stage: StageID, label: String, score: Int, meanAbsCents: Double, hitRate: Double,
-                noteResults: [NoteResult], intervals: [IntervalStat], heard: Bool, passed: Bool) {
+                noteResults: [NoteResult], intervals: [IntervalStat], heard: Bool, passed: Bool,
+                speed: Double = 1) {
         self.stage = stage
         self.label = label
         self.score = score
@@ -91,7 +124,10 @@ public struct RoundResult: Sendable, Equatable {
         self.intervals = intervals
         self.heard = heard
         self.passed = passed
+        self.speed = speed
     }
+
+    public var countsForProgress: Bool { speed >= 0.999 }
 }
 
 public struct SessionRecord: Codable, Sendable, Equatable {
@@ -103,8 +139,11 @@ public struct SessionRecord: Codable, Sendable, Equatable {
     public var hitRate: Double
     public var label: String
     public var intervals: [IntervalStat]?
+    /// 速度倍率；nil = 1×（旧记录与网页版记录都没有这个字段）。慢速记录 label 里也带「· 0.5×」。
+    public var speed: Double?
 
-    public init(ts: Double, stage: StageID, score: Int, meanAbsCents: Double, hitRate: Double, label: String, intervals: [IntervalStat]? = nil) {
+    public init(ts: Double, stage: StageID, score: Int, meanAbsCents: Double, hitRate: Double, label: String,
+                intervals: [IntervalStat]? = nil, speed: Double? = nil) {
         self.ts = ts
         self.stage = stage
         self.score = score
@@ -112,9 +151,13 @@ public struct SessionRecord: Codable, Sendable, Equatable {
         self.hitRate = hitRate
         self.label = label
         self.intervals = intervals
+        self.speed = speed
     }
 
-    enum CodingKeys: String, CodingKey { case ts, stage, score, meanAbsCents, hitRate, label, intervals }
+    /// 只有 1× 成绩计入难度晋升与解锁；慢速是练习
+    public var countsForProgress: Bool { (speed ?? 1) >= 0.999 }
+
+    enum CodingKeys: String, CodingKey { case ts, stage, score, meanAbsCents, hitRate, label, intervals, speed }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -125,6 +168,7 @@ public struct SessionRecord: Codable, Sendable, Equatable {
         hitRate = try c.decodeIfPresent(Double.self, forKey: .hitRate) ?? 0
         label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
         intervals = try c.decodeIfPresent([IntervalStat].self, forKey: .intervals)
+        speed = try c.decodeIfPresent(Double.self, forKey: .speed)
     }
 
     public var date: Date { Date(timeIntervalSince1970: ts / 1000) }

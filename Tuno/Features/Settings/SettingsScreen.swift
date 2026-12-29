@@ -62,6 +62,9 @@ struct SettingsScreen: View {
                     }
                     Toggle(isOn: $model.hapticsOn) { iconLabel("iphone.radiowaves.left.and.right", Palette.brandInk, "触感反馈") }
                     if model.hapticsOn {
+                        Toggle(isOn: $model.beatHapticsOn) { iconLabel("metronome", Palette.brandInk, "唱旋律时每拍轻震") }
+                    }
+                    if model.hapticsOn {
                         Button {
                             Haptics.countdown(offsets: [0, 0.35, 0.7])
                         } label: {

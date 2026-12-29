@@ -153,9 +153,41 @@ final class ProgressLogicTests: XCTestCase {
     }
 
     func testTrailDownsample() {
-        let trail = (0..<600).map { $0 == 300 ? Double.nan : Double($0 % 50) }
+        let trail = (0..<600).map { $0 == 300 ? TrailSample.gap : TrailSample(cents: Double($0 % 50)) }
         let d = Trail.downsample(trail)
         XCTAssertLessThanOrEqual(d.count, 240)
-        XCTAssertEqual(d.filter { !$0.isFinite }.count, 1)
+        // 窗口内有稳定点时优先保留，不再因单个断点整段消失
+        XCTAssertEqual(d.filter(\.isGap).count, 0)
+        let allGap = Trail.downsample([TrailSample](repeating: .gap, count: 600))
+        XCTAssertTrue(allGap.allSatisfy(\.isGap))
+    }
+
+    /// 慢速成绩记入历史（label 带速度）但不计难度晋升与解锁；1× 才计
+    func testSlowPracticeDoesNotAdvance() {
+        func slow(_ stage: StageID, _ score: Int, speed: Double = 0.5) -> RoundResult {
+            RoundResult(stage: stage, label: "茉莉花 · 完整乐句 · \(Round.speedText(speed))", score: score,
+                        meanAbsCents: 10, hitRate: 0.9, noteResults: [], intervals: [],
+                        heard: true, passed: score >= 70, speed: speed)
+        }
+        var p = PracticeProgress.initial
+        let difficultyBefore = p.difficulty
+        // 慢速连唱 4 次高分：难度不动、不解锁、今日关数照常累计
+        for _ in 0..<4 { p = p.applying(slow(.phrase, 95), now: day1).progress }
+        XCTAssertEqual(p.difficulty, difficultyBefore)
+        XCTAssertFalse(p.unlocked.contains(.challenge))
+        XCTAssertFalse(p.isPassed(.phrase))
+        XCTAssertNil(p.recentAverage(of: .phrase))
+        XCTAssertEqual(p.todayCount(now: day1), 4)
+        XCTAssertEqual(p.history.last?.speed, 0.5)
+        XCTAssertEqual(p.history.last?.label, "茉莉花 · 完整乐句 · 0.5×")
+        XCTAssertFalse(p.history.last!.countsForProgress)
+        // 慢速低分也不拉低难度
+        for _ in 0..<2 { p = p.applying(slow(.phrase, 40, speed: 0.75), now: day1).progress }
+        XCTAssertEqual(p.difficulty, difficultyBefore)
+        // 改唱 1× 四次达标：正常解锁
+        for s in [80, 80, 80, 80] { p = p.applying(result(.phrase, s), now: day1).progress }
+        XCTAssertTrue(p.unlocked.contains(.challenge))
+        XCTAssertTrue(p.isPassed(.phrase))
+        XCTAssertNil(p.history.last?.speed)
     }
 }

@@ -1,8 +1,8 @@
 import SwiftUI
 import TunoKit
 
-/// 单关闭环：听标准音 → 静默 2 秒 → 独立唱（无参考音）→ 结果 / 回放对比。
-/// 流程与时序沿用网页版 PracticeScreen.tsx。
+/// 单关闭环：听标准音 → 静默想（旋律类按 bpm 数 4 拍进入，其余固定 2 秒）
+/// → 独立唱（无参考音，旋律类每拍轻震）→ 结果 / 回放对比。
 @MainActor
 @Observable
 final class PracticeSession {
@@ -11,7 +11,8 @@ final class PracticeSession {
     static let prepareSec = 0.5
     static let tailSec = 0.8
     static let trailSmooth = 0.45
-    static let liveCapacity = 70
+    /// 旋律类 count-in 拍数
+    static let countInBeats = 4
 
     let stage: StageID
     let drill: WeakSpot?
@@ -23,9 +24,9 @@ final class PracticeSession {
     /// 当前阶段的起点（HostClock 秒）：听 = 第一个音的时刻，唱 = 开口时刻
     private(set) var phaseStart = HostClock.now()
     private(set) var liveCents: Double?
-    private(set) var trail: [Double] = []
+    private(set) var trail: [TrailSample] = []
     private(set) var result: RoundResult?
-    private(set) var reviewTrail: [Double] = []
+    private(set) var reviewTrail: [TrailSample] = []
     private(set) var unlockHint: UnlockHint?
     enum ReplayPart: Equatable { case reference, mine }
     /// 回放对比当前在放哪一段；nil = 没在放
@@ -42,6 +43,8 @@ final class PracticeSession {
     @ObservationIgnored private var inBand = false
     @ObservationIgnored private var lastBandHaptic = 0.0
     @ObservationIgnored private var recordingURL: URL?
+    /// 本次练习里用户选的速度，下一题旋律沿用（完整乐句首题默认 0.75×）
+    @ObservationIgnored private var preferredSpeed: Double
 
     init(model: AppModel, request: PracticeRequest) {
         self.model = model
@@ -51,6 +54,7 @@ final class PracticeSession {
         difficulty = d
         tolerance = Curriculum.tolerance(for: d)
         round = Self.makeRound(stage: request.stage, drill: request.drill, difficulty: d, range: model.range)
+        preferredSpeed = round.speed
     }
 
     private static func makeRound(stage: StageID, drill: WeakSpot?, difficulty: Int, range: PitchRange) -> Round {
@@ -70,6 +74,26 @@ final class PracticeSession {
         case .sing: 2
         case .result: 4
         }
+    }
+
+    /// 旋律类（短句 / 完整乐句）才有速度选择、按拍 count-in 和每拍轻震；
+    /// 长音 / 音程 / 加练保持原有固定 2 秒倒数，不受影响。
+    var isMelody: Bool { drill == nil && (stage == .phrase || stage == .challenge) }
+    var speed: Double { round.speed }
+    /// 倒数显示的总步数：旋律 4 拍，其余 2 → 1 → 0
+    var countdownTotal: Int { isMelody ? Self.countInBeats : 2 }
+    /// 实时轨迹窗口点数：慢速时按比例加长，看到的拍数不缩水
+    var liveCapacity: Int { isMelody ? min(140, Int((70 / max(speed, 0.5)).rounded())) : 70 }
+
+    /// 听的阶段切速度：缩放 Round.bpm 一个点，听和唱同步生效；
+    /// 已经在播的标准音停掉按新速度重播同一句，唱前就选好。
+    func setSpeed(_ newSpeed: Double) {
+        guard isMelody, phase == .listen, newSpeed != round.speed else { return }
+        preferredSpeed = newSpeed
+        round.setSpeed(newSpeed)
+        AudioService.shared.stopPlayback()
+        Haptics.cancelScheduled()
+        start()
     }
 
     /// 某个时刻（相对 phaseStart 的秒）落在第几个音；-1 = 不在任何音里
@@ -103,34 +127,54 @@ final class PracticeSession {
             return
         }
 
-        // 1. 听
+        // 1. 听（按当前速度；切速度会重播这一段）
         phase = .listen
         phaseStart = HostClock.now() + 0.1
         await AudioService.shared.play(round.notes, bpm: round.bpm)
         guard !Task.isCancelled else { return }
 
-        // 2. 静默 2 秒：心里先唱一遍。这时才开麦克风
+        // 2. 静默想：心里先唱一遍。这时才开麦克风
         phase = .silence
-        countdown = 2
         guard await model.pitch.start(band: CalibrationMath.detectionBand(for: model.range)) else {
             micFailed = true
             phase = .blocked
             return
         }
-        // 倒数 2 → 1 → 0：三下震动一次排好（0 / 1 / 2 秒），最后一下更重 = 开口
-        Haptics.countdown(offsets: [0, 1, 2])
-        for c in [1, 0] {
-            try? await Task.sleep(for: .seconds(1))
+        if isMelody {
+            // 按乐句速度数 4 拍进入：每拍轻震，数完下一拍就是开口，内在拍感先建立
+            countdown = Self.countInBeats
+            Haptics.countdown(offsets: (0..<Self.countInBeats).map { Double($0) * spb }, lastStrong: false)
+            for c in stride(from: Self.countInBeats - 1, through: 1, by: -1) {
+                try? await Task.sleep(for: .seconds(spb))
+                guard !Task.isCancelled else { return }
+                countdown = c
+            }
+            try? await Task.sleep(for: .seconds(spb))
             guard !Task.isCancelled else { return }
-            countdown = c
+        } else {
+            // 长音 / 音程保持原体验：固定 2 秒，倒数 2 → 1 → 0，三下震动一次排好
+            countdown = 2
+            Haptics.countdown(offsets: [0, 1, 2])
+            for c in [1, 0] {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                countdown = c
+            }
         }
 
-        // 3. 独立唱：0.5 秒准备后开始计时
-        phaseStart = HostClock.now() + Self.prepareSec
+        // 3. 独立唱。旋律类 count-in 结束即开口（不再加固定准备秒数，拍子不断）；
+        //    其余阶段保持 0.5 秒准备。
+        let prepare = isMelody ? 0.0 : Self.prepareSec
+        phaseStart = HostClock.now() + prepare
         model.pitch.onFrame = { [weak self] f in self?.ingest(f) }
         recordingURL = model.pitch.beginRecording()
         phase = .sing
-        try? await Task.sleep(for: .seconds(Self.prepareSec + round.seconds + Self.tailSec))
+        if isMelody {
+            // 每拍轻震给节拍参照（只震不发声，设置里可关）；第一拍即开口、稍重
+            let beatCount = max(1, Int(totalBeats.rounded(.up)))
+            Haptics.beats(offsets: (0..<beatCount).map { Double($0) * spb })
+        }
+        try? await Task.sleep(for: .seconds(prepare + round.seconds + Self.tailSec))
         guard !Task.isCancelled else { return }
 
         // 4. 看结果
@@ -148,35 +192,40 @@ final class PracticeSession {
         micFailed = false
         hasRecording = false
         inBand = false
-        countdown = 2
+        countdown = countdownTotal
     }
 
     private func ingest(_ f: PitchFrame) {
         guard phase == .sing else { return }
         let t = f.t - phaseStart
         samples.append(Sample(t: t, freq: f.freq, rms: f.rms))
-        let idx = noteIndex(at: t)
-        if idx >= 0, let freq = f.freq {
-            let note = round.notes[idx]
-            let w = Scoring.stableWindow(note, bpm: round.bpm)
-            // 只画音符的稳定段：起音滑音、换音过渡处断开，避免尖刺
-            if t >= w.start && t <= w.end {
-                let c = Music.cents(freq, target: note.midi)
+        // 按音符的真实起止归属：稳定段画粗线，起音 / 换音过渡段画浅色细线连接，
+        // 短音轨迹不再整段消失。偏差超过 600¢ 的帧多半是误检，断开不画尖刺。
+        if let freq = f.freq,
+           let note = round.notes.first(where: { t >= $0.start * spb && t <= ($0.start + $0.dur) * spb }) {
+            let c = Music.cents(freq, target: note.midi)
+            if abs(c) <= 600 {
+                let w = Scoring.stableWindow(note, bpm: round.bpm)
                 let sm = smooth.map { $0 + Self.trailSmooth * (c - $0) } ?? c
                 smooth = sm
-                liveCents = sm
-                appendTrail(sm)
-                bandFeedback(sm)
+                if t >= w.start && t <= w.end {
+                    liveCents = sm
+                    appendTrail(TrailSample(cents: sm))
+                    bandFeedback(sm)
+                } else {
+                    appendTrail(TrailSample(cents: sm, isTransition: true))
+                }
                 return
             }
         }
         smooth = nil
-        appendTrail(.nan)
+        liveCents = nil
+        appendTrail(.gap)
     }
 
-    private func appendTrail(_ v: Double) {
+    private func appendTrail(_ v: TrailSample) {
         trail.append(v)
-        if trail.count > 600 { trail.removeFirst(trail.count - 600) }
+        if trail.count > 900 { trail.removeFirst(trail.count - 900) }
     }
 
     /// 从带外唱进绿带时轻震一下（最多 0.6 秒一次）
@@ -196,7 +245,7 @@ final class PracticeSession {
         model.pitch.stop()
         hasRecording = recordingURL != nil
         let r = Scoring.scoreRound(stage: stage, label: round.label, notes: round.notes, samples: samples,
-                                   bpm: round.bpm, tolerance: tolerance)
+                                   bpm: round.bpm, tolerance: tolerance, speed: round.speed)
         result = r
         reviewTrail = Trail.downsample(trail)
         // 没听到声音（权限 / 设备问题）不计入成绩，免得误伤难度和统计
@@ -208,7 +257,7 @@ final class PracticeSession {
 
     // MARK: 结果页操作
 
-    /// 回放对比：先放标准音，停 0.3 秒，再放你的录音
+    /// 回放对比：先放标准音（与练习同一速度），停 0.3 秒，再放你的录音
     func replay() {
         guard !isReplaying else { return }
         replayPart = .reference
@@ -230,6 +279,7 @@ final class PracticeSession {
         difficulty = model.progress.difficulty
         tolerance = Curriculum.tolerance(for: difficulty)
         round = Self.makeRound(stage: stage, drill: drill, difficulty: difficulty, range: model.range)
+        if isMelody { round.setSpeed(preferredSpeed) }
         start()
     }
 
@@ -249,5 +299,6 @@ final class PracticeSession {
         replayTask?.cancel()
         replayPart = nil
         AudioService.shared.stopPlayback()
+        Haptics.cancelScheduled()
     }
 }

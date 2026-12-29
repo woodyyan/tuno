@@ -4,6 +4,7 @@ import TunoKit
 enum SettingsKey {
     static let onboarded = "onboarded"
     static let haptics = "hapticsOn"
+    static let beatHaptics = "beatHapticsOn"
     static let headphone = "headphoneReminder"
     static let reminderOn = "reminderOn"
     static let reminderMinutes = "reminderMinutes"
@@ -39,6 +40,8 @@ final class AppModel {
 
     var onboarded: Bool { didSet { defaults.set(onboarded, forKey: SettingsKey.onboarded) } }
     var hapticsOn: Bool { didSet { defaults.set(hapticsOn, forKey: SettingsKey.haptics) } }
+    /// 唱旋律时每拍轻震（默认开；只震不发声）
+    var beatHapticsOn: Bool { didSet { defaults.set(beatHapticsOn, forKey: SettingsKey.beatHaptics) } }
     var headphoneReminder: Bool { didSet { defaults.set(headphoneReminder, forKey: SettingsKey.headphone) } }
     private(set) var reminderOn: Bool { didSet { defaults.set(reminderOn, forKey: SettingsKey.reminderOn) } }
     private(set) var reminderMinutes: Int { didSet { defaults.set(reminderMinutes, forKey: SettingsKey.reminderMinutes) } }
@@ -52,6 +55,7 @@ final class AppModel {
     init() {
         defaults.register(defaults: [
             SettingsKey.haptics: true,
+            SettingsKey.beatHaptics: true,
             SettingsKey.headphone: true,
             SettingsKey.reminderOn: false,
             SettingsKey.reminderMinutes: 20 * 60,
@@ -61,6 +65,7 @@ final class AppModel {
         progress = store.load()
         onboarded = defaults.bool(forKey: SettingsKey.onboarded)
         hapticsOn = defaults.bool(forKey: SettingsKey.haptics)
+        beatHapticsOn = defaults.bool(forKey: SettingsKey.beatHaptics)
         headphoneReminder = defaults.bool(forKey: SettingsKey.headphone)
         reminderOn = defaults.bool(forKey: SettingsKey.reminderOn)
         reminderMinutes = defaults.integer(forKey: SettingsKey.reminderMinutes)

@@ -47,7 +47,7 @@ public enum Feedback {
         func who(_ i: Int) -> String {
             notes.count == 1 ? "这个音" : "第 \(i + 1) 个音 \(Music.noteName(notes[i].midi)) "
         }
-        if let i = notes.firstIndex(where: { $0.frames < 3 }) {
+        if let i = notes.firstIndex(where: { $0.missed }) {
             return "\(who(i))没唱出来，下次大胆开口"
         }
         let (i, worst) = notes.enumerated().max { abs($0.element.meanCents) < abs($1.element.meanCents) }!

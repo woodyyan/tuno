@@ -229,14 +229,123 @@ final class VerifyParityTests: XCTestCase {
     }
 
     func testTrailSegments() {
-        XCTAssertEqual(Trail.build([0, 5, 8, .nan, 10, 12, .nan, 6], width: 320, height: 74).segments.count, 3)
-        let solid = Trail.build([0, 5, 10, 4], width: 320, height: 74)
+        func pts(_ xs: [Double]) -> [TrailSample] { xs.map { TrailSample(cents: $0) } }
+        XCTAssertEqual(Trail.build(pts([0, 5, 8, .nan, 10, 12, .nan, 6]), width: 320, height: 74).segments.count, 3)
+        let solid = Trail.build(pts([0, 5, 10, 4]), width: 320, height: 74)
         XCTAssertEqual(solid.segments.count, 1)
         XCTAssertEqual(solid.segments[0].count, 4)
-        let gap = Trail.build([.nan, .nan, .nan], width: 320, height: 74)
+        XCTAssertTrue(solid.transitionSegments.isEmpty)
+        let gap = Trail.build(pts([.nan, .nan, .nan]), width: 320, height: 74)
         XCTAssertTrue(gap.segments.isEmpty)
         XCTAssertNil(gap.last)
-        let wild = Trail.build([-900, 0, 900], width: 320, height: 74)
+        let wild = Trail.build(pts([-900, 0, 900]), width: 320, height: 74)
         XCTAssertTrue(wild.segments[0].allSatisfy { $0.y >= 2 && $0.y <= 72 })
+    }
+
+    /// 过渡段用浅色细线连接前后稳定段，不再完全断开
+    func testTrailTransitionConnects() {
+        let points = [TrailSample(cents: 0), TrailSample(cents: 30, isTransition: true),
+                      TrailSample(cents: 60, isTransition: true), TrailSample(cents: 80)]
+        let built = Trail.build(points, width: 320, height: 74)
+        XCTAssertEqual(built.segments.count, 2)
+        XCTAssertEqual(built.transitionSegments.count, 1)
+        // 过渡段包含前后稳定端点，共 4 个点，视觉上连通
+        XCTAssertEqual(built.transitionSegments[0].count, 4)
+    }
+
+    // MARK: 快速档：速度与短音
+
+    /// 完整乐句不再 ×1.12 加速，默认 0.75×；短句默认原速
+    func testChallengeDefaultSpeed() {
+        var rng = SeededRNG(11)
+        let range = PitchRange(low: 50, high: 70)
+        for _ in 0..<40 {
+            let r = Curriculum.generateRound(.challenge, difficulty: 3, range: range, using: &rng)
+            XCTAssertEqual(r.speed, 0.75)
+            // 曲库 bpm 76–108，0.75× 后 57–81，绝不高于原速
+            XCTAssertLessThanOrEqual(r.bpm, 81)
+            XCTAssertEqual(r.baseBpm, r.bpm / 0.75, accuracy: 1e-9)
+        }
+        for _ in 0..<20 {
+            let r = Curriculum.generateRound(.phrase, difficulty: 3, range: range, using: &rng)
+            XCTAssertEqual(r.speed, 1)
+        }
+    }
+
+    func testRoundSetSpeedScalesBpmOnly() {
+        var r = Round(stage: .challenge, label: "生日快乐 · 完整乐句", hint: "", bpm: 81,
+                      notes: [Note(midi: 60, start: 0, dur: 0.5)], speed: 0.75)
+        XCTAssertEqual(r.baseBpm, 108, accuracy: 1e-9)
+        r.setSpeed(0.5)
+        XCTAssertEqual(r.bpm, 54, accuracy: 1e-9)
+        r.setSpeed(1)
+        XCTAssertEqual(r.bpm, 108, accuracy: 1e-9)
+        XCTAssertTrue(r.countsForProgress)
+        XCTAssertEqual(Round.speedText(0.5), "0.5×")
+        XCTAssertEqual(Round.speedText(0.75), "0.75×")
+        XCTAssertEqual(Round.speedText(1), "1×")
+    }
+
+    /// 短音（0.25 s）只有 2 帧也按已有帧打分，不判 0；且降权
+    func testShortNoteFewFramesScored() {
+        // bpm 120、0.5 拍 = 0.25 s 的八分音符，后接一个长音
+        let ns = [Note(midi: 60, start: 0, dur: 0.5), Note(midi: 64, start: 0.5, dur: 2)]
+        var s: [Sample] = [
+            Sample(t: 0, freq: Music.midiToFreq(60), rms: 0.2), // 起音帧（宽限内，不计入稳定段）
+            Sample(t: 0.08, freq: Music.midiToFreq(60), rms: 0.2),
+            Sample(t: 0.16, freq: Music.midiToFreq(60), rms: 0.2),
+        ]
+        var t = 0.3
+        while t < 1.2 {
+            s.append(Sample(t: t, freq: Music.midiToFreq(64), rms: 0.2))
+            t += 0.06
+        }
+        let r = Scoring.scoreRound(stage: .challenge, label: "t", notes: ns, samples: s, bpm: 120, tolerance: 40)
+        XCTAssertFalse(r.noteResults[0].missed)
+        XCTAssertEqual(r.noteResults[0].frames, 2)
+        XCTAssertEqual(r.noteResults[0].weight, 0.625, accuracy: 1e-9)
+        XCTAssertGreaterThan(r.score, 70)
+        XCTAssertTrue(r.heard)
+    }
+
+    /// 短音完全没唱到仍是 missed；长音只有 2 帧仍判没唱出（旧规则不变）
+    func testMissedRules() {
+        let short = [Note(midi: 60, start: 0, dur: 0.5), Note(midi: 64, start: 0.5, dur: 2)]
+        let r = Scoring.scoreRound(stage: .challenge, label: "t", notes: short, samples: [], bpm: 120, tolerance: 40)
+        XCTAssertTrue(r.noteResults[0].missed)
+        XCTAssertFalse(r.heard)
+
+        let long = [Note(midi: 60, start: 0, dur: 3)]
+        let s = [Sample(t: 0.5, freq: Music.midiToFreq(60), rms: 0.2),
+                 Sample(t: 0.6, freq: Music.midiToFreq(60), rms: 0.2)]
+        let r2 = Scoring.scoreRound(stage: .longtone, label: "t", notes: long, samples: s, bpm: 60, tolerance: 40)
+        XCTAssertTrue(r2.noteResults[0].missed)
+        XCTAssertEqual(r2.score, 0)
+    }
+
+    /// 短音稳定段比旧规则（宽限 30% + 尾 20%）更长；长音稳定段不变
+    func testShortNoteStableWindowWider() {
+        let s = Scoring.stableWindow(Note(midi: 60, start: 0, dur: 0.5), bpm: 120) // 0.25 s
+        XCTAssertEqual(s.start, 0.05, accuracy: 1e-9)        // 宽限 0.25×0.2
+        XCTAssertEqual(s.end, 0.25 - 0.0375, accuracy: 1e-9) // 尾 0.25×0.15
+        let long = Scoring.stableWindow(Note(midi: 60, start: 0, dur: 3), bpm: 60)
+        XCTAssertEqual(long.start, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(long.end, 2.94, accuracy: 1e-9)
+    }
+
+    /// 慢速成绩 label 标注速度
+    func testSlowLabelSuffix() {
+        let ns = [Note(midi: 60, start: 0, dur: 2)]
+        var s: [Sample] = []
+        var t = 0.1
+        while t < 1.0 { s.append(Sample(t: t, freq: Music.midiToFreq(60), rms: 0.2)); t += 0.06 }
+        let slow = Scoring.scoreRound(stage: .challenge, label: "茉莉花 · 完整乐句", notes: ns,
+                                      samples: s, bpm: 69, tolerance: 40, speed: 0.75)
+        XCTAssertEqual(slow.label, "茉莉花 · 完整乐句 · 0.75×")
+        XCTAssertFalse(slow.countsForProgress)
+        let full = Scoring.scoreRound(stage: .challenge, label: "茉莉花 · 完整乐句", notes: ns,
+                                      samples: s, bpm: 92, tolerance: 40, speed: 1)
+        XCTAssertEqual(full.label, "茉莉花 · 完整乐句")
+        XCTAssertTrue(full.countsForProgress)
     }
 }

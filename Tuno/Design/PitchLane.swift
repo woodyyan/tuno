@@ -11,7 +11,7 @@ struct PitchLane: View {
         case review
     }
 
-    let points: [Double]
+    let points: [TrailSample]
     let tolerance: Int
     var mode: Mode = .review
     var range: Double = 100
@@ -40,9 +40,9 @@ struct PitchLane: View {
                            with: .color(Palette.line2), lineWidth: 1)
             }
 
-            // 轨迹
+            // 轨迹：过渡段先画浅色细线，稳定段粗线盖在上面
             var nowX: CGFloat = w
-            let built: (segments: [[TrailPoint]], last: TrailPoint?)
+            let built: (segments: [[TrailPoint]], transitionSegments: [[TrailPoint]], last: TrailPoint?)
             switch mode {
             case .live(let capacity, _):
                 nowX = w * 0.8
@@ -52,6 +52,15 @@ struct PitchLane: View {
                                     xOffset: Double(nowX) - Double(max(0, count - 1)) * step, step: step)
             case .review:
                 built = Trail.build(points, width: Double(w - 24), height: Double(plotH), range: range, xOffset: 12)
+            }
+            for seg in built.transitionSegments {
+                var p = Path()
+                for (i, pt) in seg.enumerated() {
+                    let q = CGPoint(x: pt.x, y: pt.y + Double(top))
+                    if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
+                }
+                ctx.stroke(p, with: .color(Palette.brand.opacity(0.35)),
+                           style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
             }
             for seg in built.segments {
                 var p = Path()

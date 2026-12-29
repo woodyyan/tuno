@@ -56,6 +56,11 @@ struct ResultPhase: View {
                     .font(.system(size: 15))
                     .foregroundStyle(Palette.ink2)
                     .fixedSize(horizontal: false, vertical: true)
+                if r.speed < 0.999 {
+                    Text("\(Round.speedText(r.speed)) 慢速练习 · 不计难度晋升")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.ink3)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -195,12 +200,12 @@ struct NoteDeviationRow: View {
     var proUnits = false
 
     private var deviationText: String {
-        if result.frames < 3 { return "没唱出" }
+        if result.missed { return "没唱出" }
         return proUnits ? Fmt.signedCents(result.meanCents) : Keys.signed(result.meanCents)
     }
 
     var body: some View {
-        let missed = result.frames < 3
+        let missed = result.missed
         let tone = Feedback.band(result.meanAbsCents)
         HStack(spacing: 10) {
             Text(Music.noteLabel(result.midi))

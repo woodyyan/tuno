@@ -114,12 +114,19 @@ public enum Curriculum {
                      bpm: p.bpm, notes: fitToRange(Array(p.notes.prefix(take)), range), phraseName: p.name)
     }
 
+    /// 完整乐句默认速度：不再偷偷加速（旧版 bpm×1.12），默认 0.75× 慢练，
+    /// 听的阶段可切 0.5× / 0.75× / 1×；难度来自曲目与容差，不来自速度。
+    public static let challengeDefaultSpeed = 0.75
+    /// 旋律类（短句 / 完整乐句）可选速度档位
+    public static let speedOptions: [Double] = [0.5, 0.75, 1]
+
     static func challenge<R: RandomNumberGenerator>(_ difficulty: Int, _ range: PitchRange, _ rng: inout R) -> Round {
         let lv = level(for: difficulty)
         let candidates = Songs.phrases.filter { $0.level >= min(3, lv + 1) }
         let p = (candidates.isEmpty ? Songs.phrases : candidates).randomElement(using: &rng)!
         return Round(stage: .challenge, label: "\(p.name) · 完整乐句", hint: "整句一次唱完，中途不看提示",
-                     bpm: Stats.jsRound(p.bpm * 1.12), notes: fitToRange(p.notes, range), phraseName: p.name)
+                     bpm: p.bpm * challengeDefaultSpeed, notes: fitToRange(p.notes, range), phraseName: p.name,
+                     speed: challengeDefaultSpeed)
     }
 
     static func discriminate<R: RandomNumberGenerator>(_ difficulty: Int, _ range: PitchRange, _ rng: inout R) -> Round {

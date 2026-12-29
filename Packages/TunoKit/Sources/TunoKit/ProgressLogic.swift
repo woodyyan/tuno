@@ -50,16 +50,21 @@ extension PracticeProgress {
 
     public func records(of stage: StageID) -> [SessionRecord] { history.filter { $0.stage == stage } }
 
-    /// 某阶段最近 3 次平均分；不足 3 次返回 nil
+    /// 计入晋升的记录：只有 1×。慢速（0.5× / 0.75×）是练习，记成绩但不算晋升与解锁。
+    public func qualifyingRecords(of stage: StageID) -> [SessionRecord] {
+        records(of: stage).filter(\.countsForProgress)
+    }
+
+    /// 某阶段最近 3 次（1×）平均分；不足 3 次返回 nil
     public func recentAverage(of stage: StageID) -> Int? {
-        let recent = records(of: stage).suffix(3)
+        let recent = qualifyingRecords(of: stage).suffix(3)
         guard recent.count == 3 else { return nil }
         return Int(Stats.jsRound(Stats.mean(recent.map { Double($0.score) })))
     }
 
     public func unlockStatus(for target: StageID) -> UnlockStatus {
         let from = Self.previous(of: target)
-        let recs = from.map(records(of:)) ?? []
+        let recs = from.map(qualifyingRecords(of:)) ?? []
         let recent = recs.suffix(3)
         let avg = recent.count == 3 ? Int(Stats.jsRound(Stats.mean(recent.map { Double($0.score) }))) : nil
         let countDone = recs.count >= Self.unlockNeedCount
@@ -101,26 +106,30 @@ extension PracticeProgress {
             meanAbsCents: result.meanAbsCents,
             hitRate: (result.hitRate * 1000).rounded() / 1000,
             label: result.label,
-            intervals: result.intervals
+            intervals: result.intervals,
+            speed: result.countsForProgress ? nil : result.speed
         ))
         if p.history.count > Self.historyCap { p.history.removeFirst(p.history.count - Self.historyCap) }
 
-        if result.score >= 85 {
-            p.hitStreak += 1
-            p.missStreak = 0
-        } else if result.score < 70 {
-            p.missStreak += 1
-            p.hitStreak = 0
-        } else {
-            p.hitStreak = 0
-            p.missStreak = 0
-        }
-        if p.hitStreak >= 2 {
-            p.difficulty = min(10, p.difficulty + 1)
-            p.hitStreak = 0
-        } else if p.missStreak >= 2 {
-            p.difficulty = max(1, p.difficulty - 1)
-            p.missStreak = 0
+        // 慢速练习不推动也不拉低难度：只有 1× 成绩进自适应难度
+        if result.countsForProgress {
+            if result.score >= 85 {
+                p.hitStreak += 1
+                p.missStreak = 0
+            } else if result.score < 70 {
+                p.missStreak += 1
+                p.hitStreak = 0
+            } else {
+                p.hitStreak = 0
+                p.missStreak = 0
+            }
+            if p.hitStreak >= 2 {
+                p.difficulty = min(10, p.difficulty + 1)
+                p.hitStreak = 0
+            } else if p.missStreak >= 2 {
+                p.difficulty = max(1, p.difficulty - 1)
+                p.missStreak = 0
+            }
         }
 
         if todayDay != day {
@@ -132,9 +141,9 @@ extension PracticeProgress {
         p.lastDay = day
         p.todayDay = day
 
-        // 解锁：本阶段累计 ≥ 4 次，且最近 3 次平均 ≥ 72 分
+        // 解锁：本阶段 1× 累计 ≥ 4 次，且最近 3 次（1×）平均 ≥ 72 分；慢速不计数
         var set = Set(p.unlocked)
-        let same = p.records(of: result.stage)
+        let same = p.qualifyingRecords(of: result.stage)
         let recent = same.suffix(3)
         if same.count >= Self.unlockNeedCount, recent.count == 3,
            Stats.mean(recent.map { Double($0.score) }) >= Double(Self.unlockNeedAvg),
