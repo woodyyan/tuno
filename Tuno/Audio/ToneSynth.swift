@@ -18,10 +18,13 @@ final class ToneSynth: @unchecked Sendable {
     private var voices: [Voice] = []
     private var frame: Int64 = 0
 
-    private let gain = 0.24
+    // 增益/延音按真机反馈调高：旧值 gain 0.24 × sustain 0.28，持续段峰值仅约
+    // -25 dBFS，扬声器上经常听不清。现持续段约 -12 dBFS、起音峰值约 -7 dBFS，
+    // 多音叠加由 render 里的 tanh 软限幅兜底，不削波破音。
+    private let gain = 0.60
     private let attack = 0.008
-    private let decayTau = 0.12
-    private let sustain = 0.28
+    private let decayTau = 0.20
+    private let sustain = 0.50
     private let releaseSec = 1.2
 
     init(sampleRate: Double) {
@@ -86,7 +89,7 @@ final class ToneSynth: @unchecked Sendable {
             for v in voices where f >= v.start && f < v.end {
                 s += level(v, at: f) * wave(v.freq, Double(f - v.start) / sampleRate)
             }
-            let out = Float(s * gain)
+            let out = Float(tanh(s * gain)) // 软限幅：单音近乎无损，多音叠加不破音
             for b in buffers {
                 b.mData?.assumingMemoryBound(to: Float.self)[i] = out
             }
