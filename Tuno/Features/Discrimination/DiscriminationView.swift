@@ -47,7 +47,7 @@ struct DiscriminationView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(Color.white.ignoresSafeArea())
+        .background(Palette.bg.ignoresSafeArea())
         .onAppear {
             if round == nil { newQuestion() }
         }
@@ -61,7 +61,7 @@ struct DiscriminationView: View {
         HStack(spacing: 6) {
             ForEach(0..<Self.total, id: \.self) { i in
                 Capsule()
-                    .fill(i < outcomes.count ? (outcomes[i] ? Palette.good : Palette.bad) : i == index && finalScore == nil ? Palette.brand : Color(hex: 0xDEDEE8))
+                    .fill(i < outcomes.count ? (outcomes[i] ? Palette.good : Palette.bad) : i == index && finalScore == nil ? Palette.brand : Palette.fill)
                     .frame(height: 4)
             }
         }
@@ -80,10 +80,10 @@ struct DiscriminationView: View {
                     Image(systemName: playing ? "speaker.wave.2.fill" : "play.fill").font(.system(size: 32)).offset(x: playing ? 0 : 3)
                     Text(playing ? "播放中…" : "再听一遍").font(.system(size: 14, weight: .semibold))
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.onBrand)
                 .frame(width: 150, height: 150)
-                .background(Circle().fill(.brandGradient))
-                .shadow(color: Palette.brand.opacity(0.32), radius: 18, y: 10)
+                .background(Circle().fill(Palette.brand))
+                .shadow(color: Palette.glow.opacity(0.35), radius: 20, y: 10)
             }
             .buttonStyle(.plain)
             .disabled(playing)
@@ -112,10 +112,10 @@ struct DiscriminationView: View {
 
     private func choice(_ value: Int, _ title: String, _ icon: String) -> some View {
         let state: (border: Color, bg: Color, fg: Color, opacity: Double) = {
-            guard let p = picked else { return (Palette.line2, .white, Palette.ink, 1) }
+            guard let p = picked else { return (Palette.line2, Palette.card, Palette.ink, 1) }
             if value == answer { return (Palette.good, Palette.goodSoft, Palette.good, 1) }
             if value == p { return (Palette.bad, Palette.badSoft, Palette.bad, 1) }
-            return (Palette.line, .white, Palette.ink2, 0.5)
+            return (Palette.line, Palette.card, Palette.ink2, 0.5)
         }()
         return Button {
             choose(value)

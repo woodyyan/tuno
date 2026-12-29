@@ -37,7 +37,7 @@ struct WelcomeView: View {
                 Text("NOOTIE")
                     .font(.system(size: 15, weight: .semibold))
                     .tracking(5)
-                    .foregroundStyle(Palette.brand)
+                    .foregroundStyle(Palette.brandInk)
                 Text("每天 5 分钟，把音准练回来")
                     .font(.system(size: 19))
                     .foregroundStyle(Palette.ink2)
@@ -56,7 +56,7 @@ struct WelcomeView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(alignment: .top) {
-            RadialGradient(colors: [Palette.brand.opacity(0.14), .clear], center: .top, startRadius: 0, endRadius: 380)
+            RadialGradient(colors: [Palette.glow.opacity(0.14), .clear], center: .top, startRadius: 0, endRadius: 380)
                 .frame(height: 420)
                 .ignoresSafeArea()
         }
@@ -71,16 +71,16 @@ struct WelcomeView: View {
             .padding(.bottom, 12)
             .frame(maxWidth: Layout.maxColumn)
             .frame(maxWidth: .infinity)
-            .background(.white)
+            .background(Palette.bg)
         }
-        .background(Color.white.ignoresSafeArea())
+        .background(Palette.bg.ignoresSafeArea())
     }
 
     private func feature(_ icon: String, _ title: String, _ sub: String) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Palette.brand)
+                .foregroundStyle(Palette.brandInk)
                 .frame(width: 40, height: 40)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.brandSoft))
             VStack(alignment: .leading, spacing: 2) {

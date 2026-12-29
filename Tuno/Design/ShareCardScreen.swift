@@ -29,9 +29,9 @@ struct ShareCardScreen: View {
                                     .resizable()
                                     .scaledToFit()
                                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                                    .shadow(color: Color(hex: 0x161628, opacity: 0.14), radius: 22, y: 12)
+                                    .shadow(color: Color(hex: 0x1A1D23, opacity: 0.14), radius: 22, y: 12)
                             } else {
-                                RoundedRectangle(cornerRadius: 22).fill(.white)
+                                RoundedRectangle(cornerRadius: 22).fill(Palette.card)
                                     .aspectRatio(375.0 / 560.0, contentMode: .fit)
                                     .overlay(ProgressView())
                             }
@@ -87,7 +87,7 @@ struct ShareCardScreen: View {
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 6)
-        .background(.white)
+        .background(Palette.bg)
     }
 }
 
@@ -95,7 +95,7 @@ enum ShareCardRenderer {
     /// 375 pt 宽 @3x → 1125 × 1680 px
     @MainActor
     static func render(progress: PracticeProgress, now: Date = Date(), dailyGoal: Int = 3, scale: CGFloat = 3) -> UIImage? {
-        let renderer = ImageRenderer(content: ShareCardView(progress: progress, now: now, dailyGoal: dailyGoal))
+        let renderer = ImageRenderer(content: ShareCardView(progress: progress, now: now, dailyGoal: dailyGoal).environment(\.colorScheme, .light))
         renderer.scale = scale
         renderer.proposedSize = .init(width: 375, height: 560)
         return renderer.uiImage

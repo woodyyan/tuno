@@ -10,7 +10,7 @@ struct PracticeView: View {
 
     var body: some View {
         ZStack {
-            Color.white.ignoresSafeArea()
+            Palette.bg.ignoresSafeArea()
             if let session {
                 PracticeContent(session: session, wide: width >= Layout.wide) {
                     session.close()
@@ -133,7 +133,7 @@ struct TargetCard: View {
                             .monospacedDigit()
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.white))
+                            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.card))
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Palette.line))
                     }
                 }
@@ -161,7 +161,7 @@ private struct SilencePhase: View {
                 CountdownArcs(count: session.countdown).frame(width: 240, height: 240).padding(.top, 36)
                 if model.hapticsOn {
                     HStack(spacing: 6) {
-                        Image(systemName: "iphone.radiowaves.left.and.right").foregroundStyle(Palette.brand)
+                        Image(systemName: "iphone.radiowaves.left.and.right").foregroundStyle(Palette.brandInk)
                         Text("每数一下轻震一次，可以闭眼").foregroundStyle(Palette.ink2)
                     }
                     .font(.system(size: 14))
@@ -210,7 +210,7 @@ private struct SingPhase: View {
 
             let header = HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(preparing ? "准备" : "现在唱").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.brand)
+                    Text(preparing ? "准备" : "现在唱").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.brandInk)
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(Music.noteName(target.midi)).font(.system(size: 60, weight: .bold)).monospacedDigit()
                         Text(Music.solfege(target.midi)).font(.system(size: 24, weight: .medium)).foregroundStyle(Palette.ink3)

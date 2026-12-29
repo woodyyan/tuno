@@ -37,7 +37,7 @@ struct PitchLane: View {
                        with: .color(Palette.good.opacity(0.5)), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
             for c in [range, -range] {
                 ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: y(c))); $0.addLine(to: CGPoint(x: w, y: y(c))) },
-                           with: .color(Color(hex: 0xE2E3EC)), lineWidth: 1)
+                           with: .color(Palette.line2), lineWidth: 1)
             }
 
             // 轨迹
@@ -69,7 +69,7 @@ struct PitchLane: View {
             if case .live(_, let current) = mode {
                 // 左侧淡出
                 ctx.fill(Path(CGRect(x: 0, y: 0, width: 36, height: h)),
-                         with: .linearGradient(Gradient(colors: [Palette.bg, Palette.bg.opacity(0)]),
+                         with: .linearGradient(Gradient(colors: [Palette.lane, Palette.lane.opacity(0)]),
                                                startPoint: .zero, endPoint: CGPoint(x: 36, y: 0)))
                 ctx.stroke(Path { $0.move(to: CGPoint(x: nowX, y: y(range))); $0.addLine(to: CGPoint(x: nowX, y: y(-range))) },
                            with: .color(Palette.brand.opacity(0.25)), lineWidth: 1.5)
@@ -77,10 +77,10 @@ struct PitchLane: View {
                     let cy = y(c)
                     ctx.fill(Path(ellipseIn: CGRect(x: nowX - 14, y: cy - 14, width: 28, height: 28)), with: .color(Palette.brand.opacity(0.15)))
                     ctx.fill(Path(ellipseIn: CGRect(x: nowX - 7, y: cy - 7, width: 14, height: 14)), with: .color(Palette.brand))
-                    ctx.stroke(Path(ellipseIn: CGRect(x: nowX - 7, y: cy - 7, width: 14, height: 14)), with: .color(.white), lineWidth: 2.5)
+                    ctx.stroke(Path(ellipseIn: CGRect(x: nowX - 7, y: cy - 7, width: 14, height: 14)), with: .color(Palette.card), lineWidth: 2.5)
                     let bubble = CGRect(x: nowX + 12, y: cy - 15, width: min(proUnits ? 58 : 64, w - nowX - 14), height: 30)
                     ctx.fill(Path(roundedRect: bubble, cornerRadius: 9), with: .color(Palette.ink))
-                    ctx.draw(Text(proUnits ? Fmt.signedCents(c) : Keys.bubble(c)).font(.system(size: 14, weight: .bold)).foregroundStyle(.white),
+                    ctx.draw(Text(proUnits ? Fmt.signedCents(c) : Keys.bubble(c)).font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.card),
                              at: CGPoint(x: bubble.midX, y: bubble.midY))
                 }
             }
@@ -93,7 +93,7 @@ struct PitchLane: View {
             ctx.draw(Text(proUnits ? "合格 ±\(tolerance)¢" : "合格区").font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.good),
                      at: CGPoint(x: w - 10, y: y(tol) - 9), anchor: .trailing)
         }
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.bg))
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.lane))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("音高泳道")

@@ -40,33 +40,33 @@ struct SettingsScreen: View {
                     Button {
                         showCalibration = true
                     } label: {
-                        row("pianokeys", Palette.brand, "练习音域") {
+                        row("pianokeys", Palette.brandInk, "练习音域") {
                             Text(model.progress.range.map(Fmt.range) ?? "未校准").foregroundStyle(Palette.ink3)
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0xC4C4CE))
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.ink3)
                         }
                     }
                     .buttonStyle(.plain)
                     Picker(selection: $model.dailyGoal) {
                         ForEach([3, 5, 8], id: \.self) { Text("\($0) 关").tag($0) }
                     } label: {
-                        iconLabel("flame.fill", Color(hex: 0xFF9500), "每日目标")
+                        iconLabel("flame.fill", Palette.flame, "每日目标")
                     }
-                    row("chart.line.uptrend.xyaxis", Color(hex: 0x34C759), "当前难度") {
+                    row("chart.line.uptrend.xyaxis", Palette.ink2, "当前难度") {
                         Text("\(model.progress.difficulty) / 10 · 自动调整").foregroundStyle(Palette.ink3)
                     }
                 }
 
                 Section("声音与反馈") {
-                    row("pianokeys.inverse", Color(hex: 0x5856D6), "标准音音色") {
+                    row("pianokeys.inverse", Palette.brandInk, "标准音音色") {
                         Text("钢琴").foregroundStyle(Palette.ink3)
                     }
-                    Toggle(isOn: $model.hapticsOn) { iconLabel("iphone.radiowaves.left.and.right", Color(hex: 0xFF2D55), "触感反馈") }
+                    Toggle(isOn: $model.hapticsOn) { iconLabel("iphone.radiowaves.left.and.right", Palette.brandInk, "触感反馈") }
                     if model.hapticsOn {
                         Button {
                             Haptics.countdown(offsets: [0, 0.35, 0.7])
                         } label: {
                             HStack {
-                                iconLabel("waveform", Color(hex: 0xFF2D55), "试一下震动", tint: Palette.brand)
+                                iconLabel("waveform", Palette.brandInk, "试一下震动", tint: Palette.brandInk)
                                 Spacer()
                                 Text("点一下").font(.system(size: 14)).foregroundStyle(Palette.ink3)
                             }
@@ -74,12 +74,12 @@ struct SettingsScreen: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    Toggle(isOn: $model.headphoneReminder) { iconLabel("headphones", Color(hex: 0x8E8E93), "开练前提醒戴耳机") }
+                    Toggle(isOn: $model.headphoneReminder) { iconLabel("headphones", Palette.ink2, "开练前提醒戴耳机") }
                 }
 
                 Section {
                     Toggle(isOn: $model.proUnits) {
-                        iconLabel("ruler", Color(hex: 0x30B0C7), "显示专业单位（音分）")
+                        iconLabel("ruler", Palette.brandInk, "显示专业单位（音分）")
                     }
                 } header: {
                     Text("显示")
@@ -95,7 +95,7 @@ struct SettingsScreen: View {
                             if !(await model.setReminder(on)) { notificationDenied = true }
                         }
                     })) {
-                        iconLabel("bell.fill", Color(hex: 0xFF3B30), "每日练习提醒")
+                        iconLabel("bell.fill", Palette.flame, "每日练习提醒")
                     }
                     if model.reminderOn {
                         DatePicker(selection: reminderTime, displayedComponents: .hourAndMinute) {
@@ -108,12 +108,12 @@ struct SettingsScreen: View {
 
                 Section {
                     ExportLink {
-                        iconLabel("square.and.arrow.up", Color(hex: 0x007AFF), "导出练习数据（JSON）", tint: Palette.brand)
+                        iconLabel("square.and.arrow.up", Palette.brandInk, "导出练习数据（JSON）", tint: Palette.brandInk)
                     }
                     Button(role: .destructive) {
                         confirmReset = true
                     } label: {
-                        iconLabel("arrow.counterclockwise", Color(hex: 0xFF3B30), "重置全部进度", tint: Color(hex: 0xFF3B30))
+                        iconLabel("arrow.counterclockwise", Palette.bad, "重置全部进度", tint: Palette.bad)
                     }
                 } header: {
                     Text("数据")
@@ -152,7 +152,7 @@ struct SettingsScreen: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.card)
                 .frame(width: 30, height: 30)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color))
             Text(title).foregroundStyle(tint)

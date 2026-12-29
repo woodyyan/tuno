@@ -82,7 +82,7 @@ struct ResultPhase: View {
                     withAnimation(.easeInOut(duration: 0.2)) { showAllNotes.toggle() }
                 }
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Palette.brand)
+                .foregroundStyle(Palette.brandInk)
                 .padding(.top, 2)
             }
         }
@@ -119,7 +119,7 @@ struct ResultPhase: View {
                     Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(Palette.ink3)
                     Text("距离解锁「\(Curriculum.name(hint.target))」").font(.system(size: 13)).foregroundStyle(Palette.ink2)
                     Spacer()
-                    Text("\(hint.percent)%").font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(Palette.brand)
+                    Text("\(hint.percent)%").font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(Palette.brandInk)
                 }
                 ProgressView(value: Double(hint.percent), total: 100).tint(Palette.brand)
                 Text(hint.text).font(.system(size: 12)).foregroundStyle(Palette.ink3)
@@ -164,7 +164,7 @@ struct ResultPhase: View {
         .padding(.bottom, 6)
         .frame(maxWidth: Layout.maxColumn)
         .frame(maxWidth: .infinity)
-        .background(.white)
+        .background(Palette.bg)
     }
 
     /// 回放对比：先放标准音，再放你的录音；按钮上显示正在放哪一段
@@ -178,8 +178,8 @@ struct ResultPhase: View {
 
     private var notHeard: some View {
         VStack(spacing: 12) {
-            Image(systemName: "waveform.slash").font(.system(size: 34)).foregroundStyle(Palette.ok)
-                .frame(width: 76, height: 76).background(Circle().fill(Palette.okSoft)).padding(.top, 40)
+            Image(systemName: "waveform.slash").font(.system(size: 34)).foregroundStyle(Palette.brandInk)
+                .frame(width: 76, height: 76).background(Circle().fill(Palette.brandSoft)).padding(.top, 40)
             Text("这次没听到你的声音").font(.system(size: 22, weight: .bold))
             Text("声音太小或离手机太远。靠近一点、戴上耳机，再唱一次。这次不计入成绩。")
                 .font(.system(size: 15))
@@ -219,7 +219,7 @@ struct NoteDeviationRow: View {
                             .frame(width: max(4, abs(c) * half), height: 8)
                             .offset(x: c >= 0 ? half : half + c * half)
                     }
-                    Rectangle().fill(Color(hex: 0xB7B9CC)).frame(width: 1.5, height: 18).offset(x: half - 0.75)
+                    Rectangle().fill(Palette.ink3.opacity(0.6)).frame(width: 1.5, height: 18).offset(x: half - 0.75)
                 }
                 .frame(height: 10)
                 .frame(maxHeight: .infinity)

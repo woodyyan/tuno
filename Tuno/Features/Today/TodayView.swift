@@ -101,10 +101,10 @@ struct TodayView: View {
             HStack(spacing: 14) {
                 Image(systemName: "play.fill")
                     .font(.system(size: 18))
-                    .foregroundStyle(Palette.brand)
+                    .foregroundStyle(Palette.onBrand)
                     .offset(x: 2)
                     .frame(width: 48, height: 48)
-                    .background(Circle().fill(.white))
+                    .background(Circle().fill(Palette.onBrand.opacity(0.18)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(goalDone ? "再练一关" : "继续") · \(Curriculum.name(stage))")
                         .font(.system(size: 18, weight: .bold))
@@ -117,8 +117,8 @@ struct TodayView: View {
             }
             .foregroundStyle(.white)
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.brandGradient))
-            .shadow(color: Palette.brand.opacity(0.3), radius: 10, y: 6)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(hex: 0x23272E))
+                .shadow(color: Color(hex: 0x101318, opacity: 0.22), radius: 14, y: 8))
         }
         .buttonStyle(.plain)
     }
@@ -129,7 +129,7 @@ struct TodayView: View {
                 showCalibration = true
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "pianokeys").foregroundStyle(Palette.brand)
+                    Image(systemName: "pianokeys").foregroundStyle(Palette.brandInk)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("先做 20 秒音域校准").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.ink)
                         Text("现在用的是默认音域 \(Fmt.range(Curriculum.defaultRange))").font(.system(size: 12.5)).foregroundStyle(Palette.ink3)
@@ -209,12 +209,12 @@ private struct PathRow: View {
             .padding(.trailing, 14)
             .frame(height: 62)
             .background {
-                if case .current = s { Palette.brandTint }
+                if case .current = s { Palette.brandSoft }
             }
             .overlay(alignment: .topLeading) {
                 if !isLast {
                     Rectangle()
-                        .fill(isPassed(s) ? Palette.brandLine : Color(hex: 0xEFEFF4))
+                        .fill(isPassed(s) ? Palette.brandLine : Palette.fill)
                         .frame(width: 2, height: 18)
                         .offset(x: 30, y: 49)
                 }
@@ -246,29 +246,29 @@ private struct PathRow: View {
         case .current:
             Text("\(index)")
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.onBrand)
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(Palette.brand))
-                .overlay(Circle().stroke(Palette.track, lineWidth: 4).padding(-4))
+                .overlay(Circle().stroke(Palette.fill, lineWidth: 4).padding(-4))
         case .passed:
             Image(systemName: "checkmark")
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Palette.brand)
+                .foregroundStyle(Palette.brandInk)
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(Palette.brandSoft))
         case .open:
             Text("\(index)")
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(Palette.brand)
+                .foregroundStyle(Palette.brandInk)
                 .frame(width: 30, height: 30)
-                .background(Circle().fill(.white))
+                .background(Circle().fill(Palette.card))
                 .overlay(Circle().stroke(Palette.brandLine, lineWidth: 1.5))
         case .progress, .blocked:
             Image(systemName: "lock.fill")
                 .font(.system(size: 12))
-                .foregroundStyle(Color(hex: 0xA9A9B6))
+                .foregroundStyle(Palette.ink3)
                 .frame(width: 30, height: 30)
-                .background(Circle().fill(Color(hex: 0xEFEFF4)))
+                .background(Circle().fill(Palette.fill))
         }
     }
 
@@ -278,7 +278,7 @@ private struct PathRow: View {
             Text("\(min(lock.count, PracticeProgress.unlockNeedCount))/\(PracticeProgress.unlockNeedCount) 次 · 均分 \(lock.avg.map(String.init) ?? "--")/\(PracticeProgress.unlockNeedAvg)")
                 .font(.system(size: 13, weight: .medium))
                 .monospacedDigit()
-                .foregroundStyle(Palette.brand)
+                .foregroundStyle(Palette.brandInk)
         case .blocked(let from):
             Text("先解锁「\(Curriculum.name(from))」").font(.system(size: 13)).foregroundStyle(Palette.ink3)
         default:
@@ -291,10 +291,10 @@ private struct PathRow: View {
         case .current:
             Text("当前")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.onBrand)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 3)
-                .background(Capsule().fill(Palette.brand))
+                .background(Capsule().fill(Palette.brandInk))
         case .passed:
             if let avg = model.progress.recentAverage(of: stage) {
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
@@ -304,12 +304,12 @@ private struct PathRow: View {
                 .monospacedDigit()
             }
         case .open:
-            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.brand)
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.brandInk)
         case .progress(let lock):
             let c = min(1, Double(lock.count) / Double(PracticeProgress.unlockNeedCount))
             let a = lock.avg.map { min(1, Double($0) / Double(PracticeProgress.unlockNeedAvg)) } ?? 0
             ZStack {
-                Circle().stroke(Color(hex: 0xEFEFF4), lineWidth: 4)
+                Circle().stroke(Palette.fill, lineWidth: 4)
                 Circle().trim(from: 0, to: c * 0.6 + a * 0.4)
                     .stroke(Palette.brand2, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))

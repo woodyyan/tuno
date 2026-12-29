@@ -39,7 +39,7 @@ struct StepBar: View {
                 VStack(spacing: 5) {
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color(hex: 0xDEDEE8))
+                            Capsule().fill(Palette.fill)
                             Capsule().fill(Palette.brand)
                                 .frame(width: i < current ? g.size.width : i == current ? g.size.width * 0.55 : 0)
                         }
@@ -47,7 +47,7 @@ struct StepBar: View {
                     .frame(height: 4)
                     Text(labels[i])
                         .font(.system(size: 12, weight: i == current ? .bold : .medium))
-                        .foregroundStyle(i <= current ? Palette.brand : Palette.ink3)
+                        .foregroundStyle(i <= current ? Palette.brandInk : Palette.ink3)
                 }
             }
         }
@@ -63,6 +63,11 @@ struct GoalRing: View {
     let goal: Int
     var lineWidth: CGFloat = 10
 
+    private func ringColor(_ i: Int, _ done: Int) -> Color {
+        if i >= done { return Palette.track }
+        return i % 2 == 0 ? Palette.brand : Palette.charColor
+    }
+
     var body: some View {
         let n = max(1, goal)
         let gap = n == 1 ? 0 : (n <= 4 ? 0.075 : 0.05)
@@ -70,7 +75,7 @@ struct GoalRing: View {
             ForEach(0..<n, id: \.self) { i in
                 Circle()
                     .trim(from: Double(i) / Double(n) + gap / 2, to: Double(i + 1) / Double(n) - gap / 2)
-                    .stroke(i < done ? (i % 2 == 0 ? Palette.brand : Palette.brand2) : Palette.track,
+                    .stroke(ringColor(i, done),
                             style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
@@ -142,7 +147,7 @@ struct PulseRings: View {
         ZStack {
             ForEach(0..<3, id: \.self) { i in
                 Circle()
-                    .fill(Palette.brand.opacity(0.06 + Double(i) * 0.035))
+                    .fill(Palette.brand.opacity(0.07 + Double(i) * 0.04))
                     .scaleEffect(on ? 1 - Double(i) * 0.22 : 0.88 - Double(i) * 0.22)
             }
             BrandMark().frame(width: 76, height: 99)
@@ -166,7 +171,7 @@ struct CountdownArcs: View {
             Text("\(max(count, 0))")
                 .font(.system(size: 112, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(Palette.brand)
+                .foregroundStyle(Palette.brandInk)
                 .contentTransition(.numericText(countsDown: true))
         }
         .animation(.easeInOut(duration: 0.25), value: count)

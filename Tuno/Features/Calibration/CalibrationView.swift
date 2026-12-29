@@ -32,7 +32,7 @@ struct CalibrationView: View {
             .scrollBounceBehavior(.basedOnSize)
             bottomBar
         }
-        .background(Color.white.ignoresSafeArea())
+        .background(Palette.bg.ignoresSafeArea())
         .onDisappear(perform: stopListening)
     }
 
@@ -116,7 +116,7 @@ struct CalibrationView: View {
                     Circle().stroke(Palette.brandSoft, lineWidth: 10)
                     Circle()
                         .trim(from: 0, to: p)
-                        .stroke(.brandGradient, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .stroke(Palette.brand, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     Circle().fill(Palette.brand.opacity(0.05)).padding(24)
                     Circle().fill(Palette.brand.opacity(0.07)).padding(44)
@@ -177,7 +177,7 @@ struct CalibrationView: View {
                 }
                 HStack(spacing: 4) {
                     Text("练习音域设为")
-                    Text(Fmt.range(r)).fontWeight(.bold).foregroundStyle(Palette.brand)
+                    Text(Fmt.range(r)).fontWeight(.bold).foregroundStyle(Palette.brandInk)
                 }
                 .font(.system(size: 16))
                 .foregroundStyle(Palette.ink2)

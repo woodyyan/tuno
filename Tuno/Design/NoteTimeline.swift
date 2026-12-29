@@ -53,10 +53,10 @@ struct NoteTimeline: View {
     private func style(for i: Int, note: Note) -> (fill: Color, text: Color) {
         if let beat = playheadBeat {
             if beat >= note.start + note.dur { return (Palette.goodFill, Palette.good) }
-            if beat >= note.start { return (Palette.brand, .white) }
-            return (Palette.brandLine, Palette.brand)
+            if beat >= note.start { return (Palette.brand, Palette.onBrand) }
+            return (Palette.brandLine, Palette.brandInk)
         }
-        if let a = activeIndex { return a == i ? (Palette.brand, .white) : (Palette.brandLine, Palette.brand) }
+        if let a = activeIndex { return a == i ? (Palette.brand, Palette.onBrand) : (Palette.brandLine, Palette.brandInk) }
         return (Palette.brandLine, Palette.brand)
     }
 }

@@ -9,7 +9,7 @@ struct UnlockSheet: View {
     @State private var burst = false
 
     private static let pieces: [(x: CGFloat, y: CGFloat, color: Color, w: CGFloat, h: CGFloat, angle: Double)] = [
-        (-62, -58, Palette.okFill, 8, 8, 20), (66, -40, Color(hex: 0x14B8A6), 7, 7, 0),
+        (-62, -58, Palette.okFill, 8, 8, 20), (66, -40, Palette.good, 7, 7, 0),
         (-72, 44, Palette.brand2, 6, 10, -30), (48, 60, Palette.badFill, 8, 8, 45),
         (8, -76, Palette.brand, 5, 9, 15), (-30, 72, Palette.goodFill, 7, 7, 60),
         (80, 8, Palette.okFill, 6, 10, -15), (-84, -6, Palette.badFill, 6, 6, 0),
@@ -34,7 +34,7 @@ struct UnlockSheet: View {
             .frame(height: 170)
             .padding(.top, 24)
 
-            Text("新阶段已解锁").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.brand).padding(.top, 12)
+            Text("新阶段已解锁").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.brandInk).padding(.top, 12)
             Text(Curriculum.name(stage)).font(.system(size: 30, weight: .bold)).padding(.top, 2)
             Text(description)
                 .font(.system(size: 15))

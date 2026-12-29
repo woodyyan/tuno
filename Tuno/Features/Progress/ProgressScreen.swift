@@ -54,7 +54,7 @@ struct ProgressScreen: View {
             } label: {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(Palette.brand)
+                    .foregroundStyle(Palette.brandInk)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -123,7 +123,7 @@ struct ProgressScreen: View {
                 if !trend.points.isEmpty {
                     Text("最高 \(trend.best)")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Palette.brand)
+                        .foregroundStyle(Palette.brandInk)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 6).fill(Palette.brandSoft))
@@ -195,7 +195,7 @@ struct ProgressScreen: View {
     private var weakSpotCard: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("薄弱点").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.ok)
+                Text("薄弱点").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.brandInk)
                 Text(model.progress.weakSpot?.describe(pro: model.proUnits) ?? "再练几次，这里会告诉你哪个音程最容易跑。")
                     .font(.system(size: model.progress.weakSpot == nil ? 13.5 : 14.5, weight: model.progress.weakSpot == nil ? .regular : .semibold))
                     .foregroundStyle(model.progress.weakSpot == nil ? Palette.ink2 : Palette.ink)
@@ -204,7 +204,7 @@ struct ProgressScreen: View {
             if let spot = model.progress.weakSpot {
                 Button("加练") { model.startDrill(spot) }
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.onBrand)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .background(Capsule().fill(Palette.brand))
@@ -263,7 +263,7 @@ private struct TrendChart: View {
                     .lineStyle(StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.monotone)
                     .symbol {
-                        Circle().fill(.white).overlay(Circle().stroke(Palette.brand, lineWidth: 2)).frame(width: 7, height: 7)
+                        Circle().fill(Palette.card).overlay(Circle().stroke(Palette.brand, lineWidth: 2)).frame(width: 7, height: 7)
                     }
             }
             RuleMark(y: .value("及格线", 70))

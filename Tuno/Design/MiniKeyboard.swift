@@ -18,11 +18,11 @@ struct MiniKeyboard: View {
 
             for (i, m) in whites.enumerated() {
                 let r = CGRect(x: CGFloat(i) * ww + 0.75, y: 0, width: ww - 1.5, height: wh)
-                let fill: Color = m == center ? Palette.brand : inRange(m) ? Palette.brandLine : .white
+                let fill: Color = m == center ? Palette.brand : inRange(m) ? Palette.brandLine : Palette.card
                 ctx.fill(Path(roundedRect: r, cornerRadius: 4), with: .color(fill))
-                ctx.stroke(Path(roundedRect: r, cornerRadius: 4), with: .color(inRange(m) ? Color(hex: 0xB9B2F5) : Palette.line2), lineWidth: 1)
+                ctx.stroke(Path(roundedRect: r, cornerRadius: 4), with: .color(inRange(m) ? Palette.brandLine : Palette.line2), lineWidth: 1)
                 if m == center || Music.pitchClass(m) == 0 {
-                    let color: Color = m == center ? .white : (m == 60 ? Palette.brand : Palette.ink3)
+                    let color: Color = m == center ? Palette.onBrand : (m == 60 ? Palette.brandInk : Palette.ink3)
                     ctx.draw(Text(Music.noteName(m)).font(.system(size: m == center ? 11 : 10, weight: m == center ? .bold : .regular)).foregroundStyle(color),
                              at: CGPoint(x: r.midX, y: wh - 11))
                 }
@@ -31,7 +31,7 @@ struct MiniKeyboard: View {
             for m in startC...endC where Music.isBlackKey(m) {
                 guard let idx = whites.firstIndex(of: m - 1) else { continue }
                 let r = CGRect(x: CGFloat(idx + 1) * ww - bw / 2, y: 0, width: bw, height: wh * 0.6)
-                let fill: Color = m == center ? Palette.brand : inRange(m) ? Palette.brand2 : Color(hex: 0x2B2B33)
+                let fill: Color = m == center ? Palette.brand : inRange(m) ? Palette.brand2 : Palette.blackKey
                 ctx.fill(Path(roundedRect: r, cornerRadius: 3), with: .color(fill))
             }
         }
