@@ -69,6 +69,10 @@ final class AudioService: @unchecked Sendable {
         let s = AVAudioSession.sharedInstance()
         do {
             try s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+            // iOS 默认在麦克风录音期间禁用震动（防振动被麦克风拾到）：
+            // 「想」倒数是在开麦之后触发的，不开这个开关三下全被系统吞掉；
+            // 唱完的震动在关麦之后，所以一直正常。必须在 setActive 之前设置。
+            try s.setAllowHapticsAndSystemSoundsDuringRecording(true)
             try s.setPreferredIOBufferDuration(0.01)
             try s.setActive(true)
         } catch {
