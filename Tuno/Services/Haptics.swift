@@ -16,8 +16,10 @@ enum Haptics {
     private static let engine: CHHapticEngine? = {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return nil }
         let e = try? CHHapticEngine()
+        e?.playsHapticsOnly = true   // 只震不发声，避免和录音的 playAndRecord 音频会话冲突导致引擎起不来
         e?.isAutoShutdownEnabled = false   // 频繁自动关机再启动会拖慢第一下
         e?.stoppedHandler = { _ in }
+        e?.resetHandler = { [weak e] in try? e?.start() }   // 系统重置后自动重启，否则之后全部静默
         return e
     }()
 
@@ -25,6 +27,8 @@ enum Haptics {
     private static let heavy = UIImpactFeedbackGenerator(style: .heavy)
     private static let softGen = UIImpactFeedbackGenerator(style: .soft)
     private static let notify = UINotificationFeedbackGenerator()
+    /// 必须强引用正在播放的 player：局部变量在函数返回后释放，排程的震动会被取消（真机不震的根因）
+    private static var activePlayers: [CHHapticAdvancedPatternPlayer] = []
 
     /// 启动引擎并预热 Taptic Engine（进入练习 / 切到「想」之前调用）
     static func prepare() {
@@ -35,16 +39,16 @@ enum Haptics {
 
     /// 单次瞬态振动
     static func transient(intensity: Float, sharpness: Float) {
-        if let e = engine {
-            try? e.start()
+        if let e = engine, (try? e.start()) != nil {
             let event = CHHapticEvent(eventType: .hapticTransient, parameters: [
                 CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
             ], relativeTime: 0)
             if let p = try? CHHapticPattern(events: [event], parameters: []),
-               let player = try? e.makePlayer(with: p) {
-                try? player.start(atTime: CHHapticTimeImmediate)
-                return
+               let player = try? e.makeAdvancedPlayer(with: p) {
+                retain(player)
+                if (try? player.start(atTime: CHHapticTimeImmediate)) != nil { return }
+                release(player)
             }
         }
         // 回落：UIKit
@@ -55,8 +59,7 @@ enum Haptics {
     /// 「想」的倒数：在 offsets（秒）处各震一下，最后的数值更强
     static func countdown(offsets: [Double], lastStrong: Bool = true) {
         guard enabled else { return }
-        if let e = engine {
-            try? e.start()
+        if let e = engine, (try? e.start()) != nil {
             var events: [CHHapticEvent] = []
             for (i, t) in offsets.enumerated() {
                 let strong = lastStrong && i == offsets.count - 1
@@ -66,12 +69,29 @@ enum Haptics {
                 ], relativeTime: t))
             }
             if let p = try? CHHapticPattern(events: events, parameters: []),
-               let player = try? e.makePlayer(with: p) {
-                try? player.start(atTime: CHHapticTimeImmediate)
-                return
+               let player = try? e.makeAdvancedPlayer(with: p) {
+                retain(player)
+                if (try? player.start(atTime: CHHapticTimeImmediate)) != nil { return }
+                release(player)
             }
         }
-        offsets.forEach { _ in light.impactOccurred() }
+        // 回落：按 offsets 逐下排 UIKit 反馈（不能同帧连打）
+        for (i, t) in offsets.enumerated() {
+            let strong = lastStrong && i == offsets.count - 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + t) {
+                if strong { heavy.impactOccurred() } else { light.impactOccurred() }
+            }
+        }
+    }
+
+    private static func retain(_ player: CHHapticAdvancedPatternPlayer) {
+        activePlayers.append(player)
+        player.completionHandler = { _ in
+            Task { @MainActor in release(player) }
+        }
+    }
+    private static func release(_ player: CHHapticAdvancedPatternPlayer) {
+        activePlayers.removeAll { $0 === player }
     }
 
     /// 倒数每一下
