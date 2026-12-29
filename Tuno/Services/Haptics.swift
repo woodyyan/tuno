@@ -64,8 +64,8 @@ enum Haptics {
             for (i, t) in offsets.enumerated() {
                 let strong = lastStrong && i == offsets.count - 1
                 events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: strong ? 1.0 : 0.75),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: strong ? 0.65 : 0.4),
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: strong ? 1.0 : 0.9),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: strong ? 0.65 : 0.55),
                 ], relativeTime: t))
             }
             if let p = try? CHHapticPattern(events: events, parameters: []),
@@ -95,7 +95,7 @@ enum Haptics {
     }
 
     /// 倒数每一下
-    static func tick() { if enabled { transient(intensity: 0.75, sharpness: 0.4) } }
+    static func tick() { if enabled { transient(intensity: 0.9, sharpness: 0.55) } }
     /// 倒数到 0：开口
     static func strong() { if enabled { transient(intensity: 1.0, sharpness: 0.65) } }
     /// 唱进合格范围
