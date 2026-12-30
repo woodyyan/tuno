@@ -101,10 +101,10 @@ struct TodayView: View {
             HStack(spacing: 14) {
                 Image(systemName: "play.fill")
                     .font(.system(size: 18))
-                    .foregroundStyle(Palette.onBrand)
+                    .foregroundStyle(.white)
                     .offset(x: 2)
                     .frame(width: 48, height: 48)
-                    .background(Circle().fill(Palette.onBrand.opacity(0.18)))
+                    .background(Circle().fill(.white.opacity(0.18)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(goalDone ? "再练一关" : "继续") · \(Curriculum.name(stage))")
                         .font(.system(size: 18, weight: .bold))
@@ -118,6 +118,7 @@ struct TodayView: View {
             .foregroundStyle(.white)
             .padding(16)
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(hex: 0x23272E))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.line2, lineWidth: 1))
                 .shadow(color: Color(hex: 0x101318, opacity: 0.22), radius: 14, y: 8))
         }
         .buttonStyle(.plain)

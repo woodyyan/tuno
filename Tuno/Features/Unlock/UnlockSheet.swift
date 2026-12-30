@@ -50,7 +50,7 @@ struct UnlockSheet: View {
                 .foregroundStyle(Palette.ink2)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Palette.bg))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Palette.chip))
                 .padding(.top, 16)
             }
             Spacer(minLength: 20)

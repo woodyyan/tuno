@@ -27,6 +27,7 @@ struct MainTabView: View {
         .sheet(item: $model.unlockSheet, onDismiss: model.unlockSheetDismissed) { stage in
             UnlockSheet(stage: stage)
                 .environment(model)
+                .presentationBackground(Palette.bg)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }

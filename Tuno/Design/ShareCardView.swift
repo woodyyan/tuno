@@ -196,7 +196,7 @@ struct ShareCardView: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Palette.ink2)
             Spacer()
-            BrandMark().frame(width: 16, height: 21)
+            BrandMark(color: Palette.markInk).frame(width: 16, height: 21)
         }
         .padding(.top, 26)
     }

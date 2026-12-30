@@ -14,7 +14,6 @@ struct TunoApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .preferredColorScheme(.light)
                 .tint(Palette.brand)
         }
         .onChange(of: scenePhase) { _, phase in

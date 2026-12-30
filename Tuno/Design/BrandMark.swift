@@ -5,7 +5,7 @@ import SwiftUI
 /// 底部短茎到 y=776.5，圆点圆心 (511.5, 429)、半径 42。整体外框 425 × 562（y 257…819）。
 struct BrandMark: View {
     /// 叉身颜色（默认炭黑；深色底上可传白色）
-    var color: Color = Palette.markInk
+    var color: Color = Palette.markAdaptive
     /// 圆点颜色（默认暖橙）
     var dot: Color = Palette.markDot
 
@@ -55,7 +55,7 @@ struct AppIconTile: View {
         RoundedRectangle(cornerRadius: size * 0.235, style: .continuous)
             .fill(Palette.iconPaper)
             .frame(width: size, height: size)
-            .overlay(BrandMark().frame(width: size * 0.55, height: size * 0.55))
+            .overlay(BrandMark(color: Palette.markInk).frame(width: size * 0.55, height: size * 0.55))
             .shadow(color: Color(hex: 0x161628, opacity: 0.16), radius: size * 0.14, y: size * 0.07)
     }
 }

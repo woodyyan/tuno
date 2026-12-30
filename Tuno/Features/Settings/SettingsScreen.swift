@@ -124,6 +124,8 @@ struct SettingsScreen: View {
                     Text("练习记录和录音只存在本机，不上传。导出的 JSON 与网页版 Intune 格式一致。\n音芽 Nootie \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("设置")
             .fullScreenCover(isPresented: $showCalibration) {
                 CalibrationView(mode: .settings) { showCalibration = false }.environment(model)

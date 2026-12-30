@@ -39,7 +39,7 @@ enum Palette {
     // 中性
     static let ink = Color.dynamic(light: 0x1A1D23, dark: 0xF3EFE8)
     static let ink2 = Color.dynamic(light: 0x5A616C, dark: 0xA5A199)
-    static let ink3 = Color.dynamic(light: 0x8D939E, dark: 0x6E6B66)
+    static let ink3 = Color.dynamic(light: 0x8D939E, dark: 0x8A877F)
     static let line = Color.dynamic(light: 0x1A1D23, dark: 0xFFFFFF, alpha: 0.07)
     static let line2 = Color.dynamic(light: 0xE3DFD5, dark: 0x2C2C31)
     static let chip = Color.dynamic(light: 0xF0EDE6, dark: 0x222226)
@@ -66,6 +66,8 @@ enum Palette {
 
     // 标识色：炭黑叉身 + 暖橙圆点 + 暖米白纸底（取自图标原图，不随深浅色变）
     static let markInk = Color(hex: 0x24272C)
+    /// 标识放在页面底色上时用：浅色炭黑、深色反成浅纸色（图标底板/分享卡仍用 markInk）
+    static let markAdaptive = Color.dynamic(light: 0x24272C, dark: 0xF1ECE3)
     static let markDot = Color(hex: 0xC78853)
     static var iconPaper: LinearGradient {
         LinearGradient(colors: [Color(hex: 0xFAF9F5), Color(hex: 0xEFEDE7), Color(hex: 0xE6E2D7)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -163,6 +165,7 @@ struct CardBackground: ViewModifier {
         content.background(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(Palette.card)
+                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Palette.line, lineWidth: 1))
                 .shadow(color: Color(hex: 0x1A1D23, opacity: 0.05), radius: 12, y: 5)
         )
     }
