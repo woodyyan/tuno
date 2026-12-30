@@ -53,8 +53,9 @@ final class PracticeSession {
         let d = model.progress.difficulty
         difficulty = d
         tolerance = Curriculum.tolerance(for: d)
-        round = Self.makeRound(stage: request.stage, drill: request.drill, difficulty: d, range: model.range)
-        preferredSpeed = round.speed
+        let r = Self.makeRound(stage: request.stage, drill: request.drill, difficulty: d, range: model.range)
+        round = r
+        preferredSpeed = r.speed
     }
 
     private static func makeRound(stage: StageID, drill: WeakSpot?, difficulty: Int, range: PitchRange) -> Round {
